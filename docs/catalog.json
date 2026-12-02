@@ -1,0 +1,1153 @@
+{
+  "generated_at": "2026-12-02T07:21:35Z",
+  "academic_year": "auto",
+  "levels": [
+    "M1",
+    "M2"
+  ],
+  "specialties": [
+    {
+      "id": "ANDROIDE",
+      "label": "ANDROIDE (AI2D)"
+    },
+    {
+      "id": "BIM",
+      "label": "BIM"
+    },
+    {
+      "id": "DAC",
+      "label": "DAC (MIND)"
+    },
+    {
+      "id": "IMA",
+      "label": "IMA"
+    },
+    {
+      "id": "IQ",
+      "label": "IQ (QI)"
+    },
+    {
+      "id": "RES",
+      "label": "RES"
+    },
+    {
+      "id": "SAR",
+      "label": "SAR"
+    },
+    {
+      "id": "SESI",
+      "label": "SESI"
+    },
+    {
+      "id": "SFPN",
+      "label": "SFPN (CCA / HPC)"
+    },
+    {
+      "id": "STL",
+      "label": "STL"
+    }
+  ],
+  "parcours": {
+    "M1_ANDROIDE": [
+      {
+        "code": "UM4IN207",
+        "name": "AROB",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN204",
+        "name": "DJ",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN202",
+        "name": "FoSyMa",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN203",
+        "name": "IHM",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN211",
+        "name": "IREC",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN200",
+        "name": "MOGPL",
+        "groups": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN201",
+        "name": "RP",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M1_BIM": [
+      {
+        "code": "UM4IN700",
+        "name": "AAGB",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN705",
+        "name": "DeepLife",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN702",
+        "name": "MMCN",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN701",
+        "name": "SBAS",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN704",
+        "name": "SDED",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_DAC": [
+      {
+        "code": "UM4IN814",
+        "name": "DALAS",
+        "groups": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN806",
+        "name": "IAMSI",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN815",
+        "name": "IDLE",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN800",
+        "name": "LRC",
+        "groups": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN811",
+        "name": "ML",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN801",
+        "name": "MLBDA",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN813",
+        "name": "RITAL",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN803",
+        "name": "SAM",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_IMA": [
+      {
+        "code": "UM4IN600",
+        "name": "BIMA",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN602",
+        "name": "IG3D",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN601",
+        "name": "MAPSI",
+        "groups": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_IQ": [
+      {
+        "code": "UM4INQ01",
+        "name": "BQPh",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4INQ05",
+        "name": "QCQC",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4INQ51",
+        "name": "QIOv",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4INQ02",
+        "name": "QPh4CS",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_RES": [
+      {
+        "code": "UM4IN011",
+        "name": "ALGORES",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN001",
+        "name": "ARES",
+        "groups": [
+          1,
+          3,
+          4
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN012",
+        "name": "COMNUM",
+        "groups": [
+          2
+        ],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM4IN019",
+        "name": "CRV",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN013",
+        "name": "MOB",
+        "groups": [
+          2,
+          3
+        ],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN014",
+        "name": "PROGRES",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN002",
+        "name": "RTEL",
+        "groups": [
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M1_SAR": [
+      {
+        "code": "UM4IN403",
+        "name": "AR",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN401",
+        "name": "NOYAU",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN402",
+        "name": "PNL",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN400",
+        "name": "PSCR",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN405",
+        "name": "SAS",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN407",
+        "name": "SFTR",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN404",
+        "name": "SRCS",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_SESI": [
+      {
+        "code": "UM4IN100",
+        "name": "ARCHI-CoursAnglais",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4EE101",
+        "name": "ESA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN108",
+        "name": "FPGA",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN109",
+        "name": "IOC",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN103",
+        "name": "MOBJ",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN106",
+        "name": "MULTI",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN111",
+        "name": "PPSE",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN104",
+        "name": "SIGNAL",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN101",
+        "name": "VLSI",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_SFPN": [
+      {
+        "code": "UM4IN910",
+        "name": "ANum",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN920",
+        "name": "ANUM2",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN900",
+        "name": "COMPLEX",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN904",
+        "name": "CRYPTO1",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN902",
+        "name": "FLAG",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN901",
+        "name": "MODEL",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN903",
+        "name": "PPAR",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S2"
+      }
+    ],
+    "M1_STL": [
+      {
+        "code": "UM4IN500",
+        "name": "ALGAV",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN503",
+        "name": "APS",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN504",
+        "name": "CA",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN505",
+        "name": "CPA",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN506",
+        "name": "CPS",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN501",
+        "name": "DLP",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN511",
+        "name": "OUV",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM4IN510",
+        "name": "PAF",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "UM4IN507",
+        "name": "PC3R",
+        "groups": [],
+        "semester": "S2"
+      },
+      {
+        "code": "ANGLAIS",
+        "name": "Anglais",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_ANDROIDE": [
+      {
+        "code": "UM5IN258",
+        "name": "AI-ADAP",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN257",
+        "name": "AOTJ",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN250",
+        "name": "COCOMA-session",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN252",
+        "name": "HAII",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN259",
+        "name": "IAR",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN253",
+        "name": "MADI",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN256",
+        "name": "MADMC-Session",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN251",
+        "name": "MAOA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN254",
+        "name": "MOSIMA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "OIP",
+        "name": "OIP",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5INSO2",
+        "name": "Soutenance",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_BIM": [
+      {
+        "code": "UM5IN733",
+        "name": "GENOM",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN752",
+        "name": "GPOP",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN757",
+        "name": "Meet-U",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN751",
+        "name": "PHYG",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN754",
+        "name": "RESYS",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN753",
+        "name": "SPLEX",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN755",
+        "name": "STRUCT",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "OIP",
+        "name": "OIP",
+        "groups": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "semester": "S1"
+      }
+    ],
+    "M2_DAC": [
+      {
+        "code": "UM5IN873",
+        "name": "ADL",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN861",
+        "name": "DEEP-L",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN870",
+        "name": "GDC",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN874",
+        "name": "LLM",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN852",
+        "name": "LSDA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN863",
+        "name": "MEDS",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN872",
+        "name": "RL",
+        "groups": [
+          1,
+          2
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN871",
+        "name": "SACE",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN868",
+        "name": "XAI",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "OIP",
+        "name": "OIP",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5INSO8",
+        "name": "Soutenance",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_IMA": [
+      {
+        "code": "UM5IN654",
+        "name": "BIOMED",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN653",
+        "name": "IG3DA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN655",
+        "name": "MAPIMED",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN656",
+        "name": "PRAT",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN652",
+        "name": "RDFIA",
+        "groups": [
+          1,
+          2,
+          3
+        ],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN650",
+        "name": "TADI",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN651",
+        "name": "VISION",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "OIP",
+        "name": "OIP",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_IQ": [
+      {
+        "code": "UM5INQ11",
+        "name": "AQAlg",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5INQ12",
+        "name": "AQCrypt",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5PYQ04",
+        "name": "PhQC",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5INQ01",
+        "name": "QAlg",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5INQ02",
+        "name": "QCrypt",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5PYQ03",
+        "name": "QIT",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_RES": [
+      {
+        "code": "UM5IN050",
+        "name": "CELL-ERat",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN067",
+        "name": "GAN-ERat",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN060",
+        "name": "IOB-ERat",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN053",
+        "name": "ITQoS",
+        "groups": [
+          2
+        ],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN051",
+        "name": "MADRE-ERat",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN054",
+        "name": "MEPS-ERat",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN056",
+        "name": "NOVA-ERat",
+        "groups": [
+          2
+        ],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN059",
+        "name": "SECRES",
+        "groups": [
+          2
+        ],
+        "semester": "S1/S2"
+      }
+    ],
+    "M2_SAR": [
+      {
+        "code": "UM5IN450",
+        "name": "ARA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN455",
+        "name": "ASTRE",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN451",
+        "name": "Datacloud",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN453",
+        "name": "NMV",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "OIP",
+        "name": "OIP",
+        "groups": [],
+        "semester": "S1"
+      }
+    ],
+    "M2_SESI": [
+      {
+        "code": "UM5IN161",
+        "name": "DSP",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN166",
+        "name": "HOTOP-Soutenances",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN165",
+        "name": "IMSE",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN150",
+        "name": "MASSOC",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN159",
+        "name": "MOCCA",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN160",
+        "name": "PACC",
+        "groups": [
+          1
+        ],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN156",
+        "name": "PBD-HLS",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN162",
+        "name": "SMC",
+        "groups": [],
+        "semester": "S1/S2"
+      }
+    ],
+    "M2_SFPN": [
+      {
+        "code": "UM5IN950",
+        "name": "AFAE",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN951",
+        "name": "CRYPTA",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN952",
+        "name": "HPCA",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN953",
+        "name": "POSSO",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN954",
+        "name": "SCA",
+        "groups": [],
+        "semester": "S1/S2"
+      }
+    ],
+    "M2_STL": [
+      {
+        "code": "UM5IN550",
+        "name": "AAGA-Soutenances",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN551",
+        "name": "ALASCA",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN552",
+        "name": "DAAR",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN558",
+        "name": "GPSTL",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN556",
+        "name": "GRAPA",
+        "groups": [],
+        "semester": "S1/S2"
+      },
+      {
+        "code": "UM5IN559",
+        "name": "PISTL",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN553",
+        "name": "PPC",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN554",
+        "name": "SVP",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN555",
+        "name": "TAS",
+        "groups": [],
+        "semester": "S1"
+      },
+      {
+        "code": "UM5IN562",
+        "name": "TPEA",
+        "groups": [],
+        "semester": "S1"
+      }
+    ]
+  }
+}

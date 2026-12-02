@@ -1,0 +1,112 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci:
+    name: Tests & vérifications
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Vérifier la syntaxe Python
+        run: python -m py_compile server.py src/*.py tests/*.py
+
+      - name: Exécuter les tests unitaires
+        run: python -m unittest discover -s tests -v
+
+      - name: Valider le catalogue JSON
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("docs/catalog.json").read_text(encoding="utf-8"))
+          parcours = data.get("parcours")
+          assert isinstance(parcours, dict) and len(parcours) >= 10, "Parcours manquants"
+          ues = [ue for items in parcours.values() for ue in items]
+          assert len(ues) > 0, "Catalogue vide"
+          for ue in ues:
+              assert ue.get("code") and ue.get("name"), f"UE invalide : {ue}"
+              assert ue.get("semester", "") in ("", "S1", "S2", "S1/S2"), f"Semestre invalide : {ue}"
+          print(f"Catalogue valide : {len(parcours)} parcours, {len(ues)} UEs")
+          PY
+
+      - name: Vérifier la syntaxe JavaScript
+        run: |
+          node --check docs/theme.js
+          node --check docs/app.js
+
+      - name: Smoke test du serveur HTTP
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys, time, urllib.request
+          proc = subprocess.Popen(
+              [sys.executable, "server.py", "--host", "127.0.0.1", "--port", "18765"],
+              stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT,
+          )
+          try:
+              for _ in range(30):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:18765/api/health", timeout=2) as r:
+                          assert r.status == 200
+                          assert json.loads(r.read())["status"] == "ok"
+                      break
+                  except Exception:
+                      time.sleep(0.1)
+              else:
+                  raise RuntimeError("server.py ne répond pas")
+              with urllib.request.urlopen("http://127.0.0.1:18765/", timeout=2) as r:
+                  assert r.status == 200 and b"MasterCal" in r.read()
+              with urllib.request.urlopen("http://127.0.0.1:18765/api/catalog", timeout=2) as r:
+                  assert r.status == 200
+                  cat = json.loads(r.read())
+                  assert cat.get("parcours")
+              print("Smoke test HTTP OK (/, /api/health, /api/catalog)")
+          except Exception:
+              proc.terminate()
+              out, _ = proc.communicate(timeout=5)
+              print(out.decode("utf-8", errors="replace"))
+              raise
+          else:
+              proc.terminate()
+              proc.wait(timeout=5)
+          PY
+
+  deploy:
+    name: Déploiement
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déclencher le Deploy Hook (si configuré)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "DEPLOY_HOOK_URL non configuré : déploiement laissé à l'hébergeur (ex. Render 'After CI Checks Pass')."
+            exit 0
+          fi
+          curl -fsS --retry 3 --max-time 30 -X POST "$DEPLOY_HOOK_URL"
+          echo "Déploiement déclenché avec succès."

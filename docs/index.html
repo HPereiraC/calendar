@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Générateur de flux iCalendar (.ics) filtré par cours et groupe pour le Master Informatique de Sorbonne Université.">
+  <title>MasterCal — EDT Master Informatique, Sorbonne Université</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='2' width='14' height='13' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3Cline x1='1' y1='6' x2='15' y2='6' stroke='%23111' stroke-width='1.5'/%3E%3Cline x1='5' y1='1' x2='5' y2='4' stroke='%23111' stroke-width='1.5'/%3E%3Cline x1='11' y1='1' x2='11' y2='4' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <h1>MasterCal</h1>
+        <p class="muted">Emploi du temps filtré (<code>.ics</code>) — Master Informatique, Sorbonne Université</p>
+      </div>
+      <div class="header-actions">
+        <button id="reset-btn" type="button" class="text-btn" hidden>Réinitialiser</button>
+        <a
+          class="icon-btn"
+          href="https://github.com/HPereiraC/calendar"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Dépôt GitHub HPereiraC/calendar"
+          title="GitHub — HPereiraC/calendar"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+          </svg>
+        </a>
+        <button
+          id="theme-toggle"
+          type="button"
+          class="icon-btn"
+          aria-label="Basculer le mode sombre"
+          aria-pressed="false"
+          title="Mode clair / sombre"
+        >
+          <svg
+            class="moon-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <noscript>
+      <p class="notice">JavaScript est nécessaire pour composer votre sélection et générer le lien d'abonnement.</p>
+    </noscript>
+
+    <!-- 01. Master -->
+    <section class="step" aria-labelledby="step-master">
+      <div class="step-head">
+        <h2 id="step-master"><span class="step-num">01</span> Master</h2>
+      </div>
+      <div class="master-row">
+        <div class="field">
+          <span class="field-label">Niveau</span>
+          <div class="segmented" role="radiogroup" aria-label="Niveau">
+            <label class="seg-option">
+              <input type="radio" name="level" value="M1" checked>
+              <span>M1</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="level" value="M2">
+              <span>M2</span>
+            </label>
+          </div>
+        </div>
+        <label class="field field-grow">
+          <span class="field-label">Parcours principal</span>
+          <select id="specialty-select"></select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 02. Cours du parcours et options (UEs d'autres parcours) -->
+    <section class="step" aria-labelledby="step-courses">
+      <div class="step-head">
+        <h2 id="step-courses"><span class="step-num">02</span> Cours et options</h2>
+        <div class="step-actions">
+          <div class="segmented segmented-sm" role="radiogroup" aria-label="Filtrer par semestre">
+            <label class="seg-option">
+              <input type="radio" name="semester" value="ALL" checked>
+              <span>Tous</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="semester" value="S1">
+              <span>S1</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="semester" value="S2">
+              <span>S2</span>
+            </label>
+          </div>
+          <span id="selected-count" class="muted mono">0 cours</span>
+          <button id="select-all-btn" type="button" class="text-btn">Tout cocher</button>
+          <button id="clear-parcours-btn" type="button" class="text-btn">Décocher</button>
+        </div>
+      </div>
+
+      <div id="ue-list" class="ue-grid" aria-live="polite">
+        <p class="muted">Chargement du catalogue…</p>
+      </div>
+
+      <!-- Bloc dédié à l'ajout d'options (cours d'autres parcours) -->
+      <div class="options-picker">
+        <div class="options-picker-head">
+          <span class="subsection-title">Options (cours d'autres parcours)</span>
+          <span id="extra-count" class="muted mono"></span>
+        </div>
+
+        <!-- Options déjà ajoutées (visibles et retirables en un clic) -->
+        <div id="selected-extras" class="chip-list" hidden></div>
+
+        <!-- Recherche rapide + navigation par parcours en un clic -->
+        <div class="picker-controls">
+          <div class="picker-search">
+            <label class="sr-only" for="ue-search">Rechercher une option</label>
+            <input
+              id="ue-search"
+              type="search"
+              placeholder="Rechercher une option (ex. LRC, MLBDA, PSCR…) — touche /"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div id="option-parcours-tabs" class="parcours-tabs" role="tablist" aria-label="Parcourir les options par parcours"></div>
+
+        <div id="option-results" class="option-results" hidden></div>
+      </div>
+    </section>
+
+    <!-- 03. Groupes -->
+    <section class="step" aria-labelledby="step-groups">
+      <div class="step-head">
+        <h2 id="step-groups"><span class="step-num">03</span> Groupes</h2>
+        <span class="muted">Sélection en un clic par cours</span>
+      </div>
+      <div id="groups-container" class="groups-table">
+        <p class="muted">Sélectionnez au moins un cours à l'étape 02.</p>
+      </div>
+    </section>
+
+    <!-- 04. URL d'abonnement -->
+    <section class="step step-last" aria-labelledby="step-url">
+      <div class="step-head">
+        <h2 id="step-url"><span class="step-num">04</span> URL d'abonnement</h2>
+      </div>
+
+      <fieldset class="options">
+        <legend>Réglages du flux</legend>
+        <label class="option-check">
+          <input id="opt-general" type="checkbox" checked>
+          <span>Inclure les événements généraux du parcours (rentrée, soutenances)</span>
+        </label>
+        <label class="option-check">
+          <input id="opt-hide-cancelled" type="checkbox">
+          <span>Masquer les séances annulées</span>
+        </label>
+        <label class="option-check">
+          <input id="opt-clean" type="checkbox">
+          <span>Simplifier les titres (ex. <code>[TD1] ALGAV</code>)</span>
+        </label>
+      </fieldset>
+
+      <div class="url-box">
+        <label class="sr-only" for="result-url">URL du flux iCalendar</label>
+        <input
+          id="result-url"
+          class="url-input"
+          type="text"
+          readonly
+          placeholder="Sélectionnez au moins un cours pour générer le lien…"
+        >
+        <div class="url-actions">
+          <button id="copy-btn" type="button" class="btn-primary" disabled>Copier l'URL</button>
+          <a id="webcal-link" class="btn-secondary" href="#" aria-disabled="true">S'abonner (Apple / Outlook)</a>
+          <a id="download-link" class="btn-secondary" href="#" aria-disabled="true">Télécharger .ics</a>
+          <button id="share-btn" type="button" class="text-btn" disabled>Partager la sélection</button>
+          <span id="copy-status" class="muted" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <details class="guide">
+        <summary>Comment ajouter ce lien à votre agenda</summary>
+        <dl class="client-list">
+          <dt>Google Agenda</dt>
+          <dd>Sur ordinateur : colonne de gauche → Autres agendas → <code>+</code> → <em>À partir de l'URL</em>.</dd>
+          <dt>Apple Calendar</dt>
+          <dd>Cliquez sur <em>S'abonner (Apple / Outlook)</em>, ou Fichier → <em>Nouvel abonnement…</em>.</dd>
+          <dt>Outlook</dt>
+          <dd>Ajouter un calendrier → <em>S'abonner à partir du web</em> → coller l'URL.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <footer class="page-footer">
+      <div class="footer-bar">
+        <span id="catalog-meta" class="muted mono"></span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
