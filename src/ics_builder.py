@@ -10,6 +10,7 @@ Particularités prises en charge pour les flux DAViCal de Sorbonne Université :
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 from dataclasses import dataclass, field
 from typing import Iterable
@@ -329,8 +330,89 @@ def parse_ics_events(
     return events, found_vtz
 
 
+def _is_vendor_junk_prop(prop: ICSProperty) -> bool:
+    """Identifie les extensions propriétaires Apple/CalendarServer inutiles pour les clients agenda."""
+    if prop.name.startswith("X-APPLE-"):
+        return True
+    if prop.name == "RELATED-TO" and "X-CALENDARSERVER-" in prop.params.upper():
+        return True
+    return False
+
+
+def _is_empty_weekly_series(ev: VEvent) -> bool:
+    """Détecte une série hebdomadaire 'zombie' dont toutes les occurrences sont exclues par EXDATE."""
+    rrule = ev.rrule_raw.upper()
+    if "FREQ=WEEKLY" not in rrule or "COUNT=" in rrule or "BYDAY=" in rrule:
+        return False
+    m_until = _RE_RRULE_UNTIL.search(rrule)
+    if not m_until or len(ev.dtstart_raw) < 8 or not ev.dtstart_raw[:8].isdigit():
+        return False
+
+    exdates = ev.get_props("EXDATE")
+    if not exdates:
+        return False
+
+    try:
+        start_d = dt.date(
+            int(ev.dtstart_raw[0:4]), int(ev.dtstart_raw[4:6]), int(ev.dtstart_raw[6:8])
+        )
+        until_s = m_until.group(1)
+        until_d = dt.date(int(until_s[0:4]), int(until_s[4:6]), int(until_s[6:8]))
+    except ValueError:
+        return False
+
+    if until_d < start_d:
+        return True
+
+    excluded_dates: set[str] = set()
+    for prop in exdates:
+        for item in prop.value.split(","):
+            raw = item.strip()
+            if len(raw) >= 8 and raw[:8].isdigit():
+                excluded_dates.add(raw[:8])
+
+    cur = start_d
+    steps = 0
+    while cur <= until_d and steps < 200:
+        if cur.strftime("%Y%m%d") not in excluded_dates:
+            return False
+        cur += dt.timedelta(days=7)
+        steps += 1
+    return steps < 200
+
+
+def _sanitize_events_for_export(events: list[VEvent]) -> list[VEvent]:
+    """Normalise les VEVENT pour une compatibilité stricte Google Agenda / Apple / Outlook."""
+    master_uids = {e.uid for e in events if e.uid and not e.recurrence_id}
+    override_uids = {e.uid for e in events if e.uid and e.recurrence_id}
+
+    cleaned: list[VEvent] = []
+    for ev in events:
+        has_recurrence = bool(ev.rrule_raw or ev.get_prop("RDATE"))
+        is_orphan_override = bool(ev.recurrence_id and ev.uid not in master_uids)
+
+        if has_recurrence and not ev.recurrence_id and ev.uid not in override_uids:
+            if _is_empty_weekly_series(ev):
+                continue
+
+        kept_props: list[ICSProperty] = []
+        for prop in ev.properties:
+            if _is_vendor_junk_prop(prop):
+                continue
+            # RFC 5545 / Google Agenda : EXDATE interdit sur un VEVENT non récurrent
+            if prop.name == "EXDATE" and not has_recurrence:
+                continue
+            # Un RECURRENCE-ID sans série maître parente fait échouer l'import Google
+            if prop.name == "RECURRENCE-ID" and is_orphan_override:
+                continue
+            kept_props.append(prop)
+
+        cleaned.append(VEvent(properties=kept_props))
+    return cleaned
+
+
 def deduplicate_events(events: Iterable[VEvent]) -> list[VEvent]:
-    """Déduplique les VEVENT par (UID, RECURRENCE-ID) en gardant la révision la plus récente."""
+    """Déduplique les VEVENT par (UID, RECURRENCE-ID) en garantissant maîtres avant surcharges."""
     by_key: dict[tuple[str, str], VEvent] = {}
     anonymous: list[VEvent] = []
 
@@ -344,7 +426,16 @@ def deduplicate_events(events: Iterable[VEvent]) -> list[VEvent]:
             by_key[key] = ev
 
     merged = list(by_key.values()) + anonymous
-    merged.sort(key=lambda e: (e.dtstart_raw, e.uid, 1 if e.recurrence_id else 0, e.recurrence_id))
+    master_dtstart = {e.uid: e.dtstart_raw for e in merged if e.uid and not e.recurrence_id}
+    merged.sort(
+        key=lambda e: (
+            master_dtstart.get(e.uid, e.dtstart_raw),
+            e.uid,
+            0 if not e.recurrence_id else 1,
+            e.recurrence_id,
+            e.dtstart_raw,
+        )
+    )
     return merged
 
 
@@ -353,16 +444,18 @@ def build_ics_calendar(
     calendar_name: str = "EDT Master Info — Sorbonne",
     vtimezone_block: str | None = None,
 ) -> str:
-    """Sérialise un VCALENDAR conforme RFC 5545 (VTIMEZONE Europe/Paris unique, CRLF)."""
-    deduped = deduplicate_events(events)
-    tz_block = (vtimezone_block or DEFAULT_PARIS_VTIMEZONE).replace("\r\n", "\n").strip()
+    """Sérialise un VCALENDAR conforme RFC 5545 (compatible Google Agenda, Apple, Outlook)."""
+    deduped = _sanitize_events_for_export(deduplicate_events(events))
+    raw_tz = (vtimezone_block or "").replace("\r\n", "\n").strip()
+    # Préfère le bloc canonique CEST/CET si la source DAViCal contient TZNAME:UTC+2 / UTC+1
+    use_default_tz = not raw_tz or "TZNAME:UTC+" in raw_tz or "TZNAME:UTC-" in raw_tz
+    tz_block = DEFAULT_PARIS_VTIMEZONE if use_default_tz else raw_tz
 
     out_lines: list[str] = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//MasterCal//Sorbonne UFR Info//FR",
         "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
         fold_ics_line(f"X-WR-CALNAME:{escape_ics_text(calendar_name)}"),
         "X-WR-TIMEZONE:Europe/Paris",
     ]

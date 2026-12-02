@@ -337,6 +337,7 @@ class MasterCalBackend:
         include_general = _parse_bool_flag(query.get("general"), default=True)
         include_weeks = _parse_bool_flag(query.get("weeks"), default=False)
         clean_summaries = _parse_bool_flag(query.get("clean"), default=False)
+        force_download = _parse_bool_flag(query.get("download"), default=False)
         cancelled_mode = (query.get("cancelled") or ["keep"])[0].strip().lower()
 
         if cancelled_mode not in ("keep", "hide"):
@@ -378,6 +379,7 @@ class MasterCalBackend:
             )
 
         filename = f"edt-{raw_level.lower()}-{specialty.lower()}.ics" if specialty else "edt.ics"
+        disposition = "attachment" if force_download else "inline"
         return self._respond(
             environ,
             start_response,
@@ -385,7 +387,7 @@ class MasterCalBackend:
             result.ics_content.encode("utf-8"),
             "text/calendar; charset=utf-8",
             extra_headers=[
-                ("Content-Disposition", f'inline; filename="{filename}"'),
+                ("Content-Disposition", f'{disposition}; filename="{filename}"'),
                 ("Cache-Control", "public, max-age=900"),
             ],
             head_only=head_only,

@@ -759,12 +759,17 @@ function updateGeneratedUrl() {
   el.shareBtn.disabled = !hasSelection;
 
   if (hasSelection && hasAbsoluteApi) {
-    el.downloadLink.href = url;
+    el.downloadLink.href = `${url}&download=1`;
+    el.downloadLink.setAttribute(
+      "download",
+      `edt-${state.level.toLowerCase()}-${state.specialty.toLowerCase()}.ics`
+    );
     el.downloadLink.setAttribute("aria-disabled", "false");
     el.webcalLink.href = url.replace(/^https?:\/\//i, "webcal://");
     el.webcalLink.setAttribute("aria-disabled", "false");
   } else {
     el.downloadLink.href = "#";
+    el.downloadLink.removeAttribute("download");
     el.downloadLink.setAttribute("aria-disabled", "true");
     el.webcalLink.href = "#";
     el.webcalLink.setAttribute("aria-disabled", "true");

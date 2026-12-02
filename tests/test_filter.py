@@ -475,6 +475,48 @@ class TestSecurityHardening(unittest.TestCase):
         dot_status, _, _ = _wsgi_call(self.app, "/.nojekyll")
         self.assertEqual(dot_status, "404 Not Found")
 
+    def test_google_calendar_export_sanitization(self) -> None:
+        dirty_ics = (
+            "BEGIN:VCALENDAR\nVERSION:2.0\n"
+            "BEGIN:VTIMEZONE\nTZID:Europe/Paris\nBEGIN:DAYLIGHT\nTZNAME:UTC+2\nEND:DAYLIGHT\nEND:VTIMEZONE\n"
+            # 1. Événement non récurrent avec EXDATE orpheline + tags Apple
+            "BEGIN:VEVENT\nUID:SINGLE-EXDATE\nDTSTART;TZID=Europe/Paris:20261217T134500\n"
+            "DTEND;TZID=Europe/Paris:20261217T164500\nEXDATE;TZID=Europe/Paris:20261029T134500\n"
+            "RELATED-TO;RELTYPE=X-CALENDARSERVER-RECURRENCE-SET:DEAD-BEEF\n"
+            "X-APPLE-CREATOR-IDENTITY:com.apple.calendar\nSUMMARY:Anglais-Examen\nEND:VEVENT\n"
+            # 2. Série hebdomadaire zombie (100 % des dates exclues par EXDATE)
+            "BEGIN:VEVENT\nUID:ZOMBIE-SERIES\nDTSTART;TZID=Europe/Paris:20261106T134500\n"
+            "DTEND;TZID=Europe/Paris:20261106T180000\nRRULE:FREQ=WEEKLY;UNTIL=20261113T225959Z\n"
+            "EXDATE;TZID=Europe/Paris:20261106T134500\nEXDATE;TZID=Europe/Paris:20261113T134500\n"
+            "SUMMARY:Zombie-TME\nEND:VEVENT\n"
+            # 3. RECURRENCE-ID orphelin sans maître
+            "BEGIN:VEVENT\nUID:ORPHAN-REC\nRECURRENCE-ID;TZID=Europe/Paris:20261001T083000\n"
+            "DTSTART;TZID=Europe/Paris:20261001T083000\nDTEND;TZID=Europe/Paris:20261001T103000\n"
+            "SUMMARY:Orphan-Override\nEND:VEVENT\n"
+            "END:VCALENDAR\n"
+        )
+        events, vtz = parse_ics_events(dirty_ics)
+        out = build_ics_calendar(events, vtimezone_block=vtz)
+        self.assertNotIn("METHOD:PUBLISH", out)
+        self.assertNotIn("TZNAME:UTC+2", out)
+        self.assertIn("TZNAME:CEST", out)
+        self.assertNotIn("X-APPLE-", out)
+        self.assertNotIn("X-CALENDARSERVER-RECURRENCE-SET", out)
+        self.assertNotIn("EXDATE;", out)
+        self.assertNotIn("EXDATE:", out)
+        self.assertNotIn("ZOMBIE-SERIES", out)
+        self.assertNotIn("RECURRENCE-ID", out)
+        self.assertIn("UID:SINGLE-EXDATE", out)
+        self.assertIn("UID:ORPHAN-REC", out)
+
+    def test_download_param_sets_attachment_disposition(self) -> None:
+        (self.tmp_path / "M1_DAC.ics").write_text(SAMPLE_ICS, encoding="utf-8")
+        st, hdrs, _ = _wsgi_call(
+            self.app, "/api/ics", "level=M1&parcours=DAC&ue=UM4IN800:1&general=0&download=1"
+        )
+        self.assertEqual(st, "200 OK")
+        self.assertTrue(hdrs["content-disposition"].startswith("attachment;"))
+
 
 if __name__ == "__main__":
     unittest.main()
