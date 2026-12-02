@@ -516,6 +516,24 @@ summary:focus-visible {
   font-size: 13.5px;
 }
 
+.room-input {
+  width: 210px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 9px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.room-input:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
 .group-pills {
   display: inline-flex;
   border: 1px solid var(--border);
@@ -699,6 +717,12 @@ summary:focus-visible {
 
   .group-row-controls {
     justify-content: space-between;
+  }
+
+  .room-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
 
   .client-list {

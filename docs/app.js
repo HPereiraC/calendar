@@ -10,6 +10,7 @@ const STORAGE_CATALOG_KEY = "mastercal_catalog_cache_v2";
 const VALID_UE_CODE_RE = /^[A-Z0-9_-]{2,24}$/;
 const VALID_GROUP_RE = /^[1-9]\d?$/;
 const MAX_SELECTED_UES = 20;
+const MAX_ROOM_CHARS = 80;
 
 const state = {
   catalog: null,
@@ -21,6 +22,7 @@ const state = {
   optionParcoursTab: "", // Parcours ouvert dans le sélecteur d'options (ex. "DAC")
   // Map<code, { code, name, groups: number[], group: string, sourceParcours: string, semester: string }>
   selected: new Map(),
+  anglaisRoom: "",
   apiBase: "",
 };
 
@@ -221,12 +223,19 @@ function getCurrentParcoursUes(applySemesterFilter = true) {
 
 /* ---- Persistance (permalien URL ?ue=... prioritaire sur localStorage) ---- */
 
+function sanitizeRoomValue(raw) {
+  return String(raw || "")
+    .replace(/[\x00-\x1f\x7f<>]/g, "")
+    .slice(0, MAX_ROOM_CHARS);
+}
+
 function saveSelection() {
   try {
     const payload = {
       level: state.level,
       specialty: state.specialty,
       selected: Array.from(state.selected.values()),
+      anglaisRoom: sanitizeRoomValue(state.anglaisRoom).trim(),
       options: {
         general: el.optGeneral.checked,
         hideCancelled: el.optHideCancelled.checked,
@@ -278,6 +287,9 @@ function restoreFromUrlParams() {
   if (params.has("general")) el.optGeneral.checked = params.get("general") !== "0";
   if (params.has("cancelled")) el.optHideCancelled.checked = params.get("cancelled") === "hide";
   if (params.has("clean")) el.optClean.checked = params.get("clean") === "1";
+  if (params.has("anglais_room")) {
+    state.anglaisRoom = sanitizeRoomValue(params.get("anglais_room")).trim();
+  }
   return state.selected.size > 0;
 }
 
@@ -312,6 +324,9 @@ function restoreFromStorage() {
           semester: fresh ? fresh.semester || "" : (typeof item.semester === "string" ? item.semester : ""),
         });
       }
+    }
+    if (typeof saved.anglaisRoom === "string") {
+      state.anglaisRoom = sanitizeRoomValue(saved.anglaisRoom).trim();
     }
     if (saved.options) {
       el.optGeneral.checked = saved.options.general !== false;
@@ -703,6 +718,23 @@ function renderGroups() {
         saveSelection();
       });
       controls.appendChild(select);
+    } else if (item.code === "ANGLAIS") {
+      const roomInput = document.createElement("input");
+      roomInput.type = "text";
+      roomInput.className = "room-input";
+      roomInput.maxLength = MAX_ROOM_CHARS;
+      roomInput.placeholder = "Salle / groupe (optionnel)";
+      roomInput.value = state.anglaisRoom;
+      roomInput.setAttribute("aria-label", "Salle ou groupe d'Anglais (optionnel)");
+      roomInput.addEventListener("input", () => {
+        state.anglaisRoom = sanitizeRoomValue(roomInput.value);
+        if (roomInput.value !== state.anglaisRoom) {
+          roomInput.value = state.anglaisRoom;
+        }
+        updateGeneratedUrl();
+        saveSelection();
+      });
+      controls.appendChild(roomInput);
     } else {
       const fixed = document.createElement("span");
       fixed.className = "muted";
@@ -738,6 +770,10 @@ function buildQueryParams() {
   if (!el.optGeneral.checked) params.set("general", "0");
   if (el.optHideCancelled.checked) params.set("cancelled", "hide");
   if (el.optClean.checked) params.set("clean", "1");
+  const cleanRoom = sanitizeRoomValue(state.anglaisRoom).trim();
+  if (state.selected.has("ANGLAIS") && cleanRoom) {
+    params.set("anglais_room", cleanRoom);
+  }
   return params;
 }
 
@@ -851,6 +887,7 @@ function bindEvents() {
   el.resetBtn.addEventListener("click", () => {
     state.selected.clear();
     state.optionParcoursTab = "";
+    state.anglaisRoom = "";
     el.ueSearch.value = "";
     el.optGeneral.checked = true;
     el.optHideCancelled.checked = false;

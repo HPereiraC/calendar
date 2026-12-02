@@ -517,6 +517,39 @@ class TestSecurityHardening(unittest.TestCase):
         self.assertEqual(st, "200 OK")
         self.assertTrue(hdrs["content-disposition"].startswith("attachment;"))
 
+    def test_anglais_room_override_and_validation(self) -> None:
+        anglais_ics = (
+            "BEGIN:VCALENDAR\nVERSION:2.0\n"
+            "BEGIN:VEVENT\nUID:ANG-CM\nDTSTART;TZID=Europe/Paris:20260917T134500\n"
+            "DTEND;TZID=Europe/Paris:20260917T164500\nLOCATION:Voir Moodle\n"
+            "SUMMARY:AnglaisSTL-Anglais-Cours\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:ANG-EXAM\nDTSTART;TZID=Europe/Paris:20261217T134500\n"
+            "DTEND;TZID=Europe/Paris:20261217T164500\nLOCATION:AMPHI 25\n"
+            "SUMMARY:AnglaisSTL-Anglais-Examen\nEND:VEVENT\n"
+            "END:VCALENDAR\n"
+        )
+        (self.tmp_path / "M1_STL.ics").write_text(anglais_ics, encoding="utf-8")
+        st, _, body = _wsgi_call(
+            self.app,
+            "/api/ics",
+            "level=M1&parcours=STL&ue=ANGLAIS&general=0&anglais_room=Gr.+2+-+Salle+24.34.105",
+        )
+        self.assertEqual(st, "200 OK")
+        text = unfold_ics(body.decode("utf-8"))
+        # Cours d'anglais -> salle personnalisée
+        self.assertIn("LOCATION:Gr. 2 - Salle 24.34.105", text)
+        # Examen -> conserve sa vraie salle d'examen
+        self.assertIn("LOCATION:AMPHI 25", text)
+
+        # Injection / dépassement refusés en 400
+        for bad in (
+            "level=M1&parcours=STL&ue=ANGLAIS&anglais_room=<script>",
+            "level=M1&parcours=STL&ue=ANGLAIS&anglais_room=A%0D%0ABEGIN:VEVENT",
+            "level=M1&parcours=STL&ue=ANGLAIS&anglais_room=" + ("X" * 90),
+        ):
+            bad_st, _, _ = _wsgi_call(self.app, "/api/ics", bad)
+            self.assertEqual(bad_st, "400 Bad Request", bad)
+
 
 if __name__ == "__main__":
     unittest.main()

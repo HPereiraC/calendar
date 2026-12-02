@@ -20,6 +20,7 @@ from .caldav_resolver import (
 from .ics_builder import VEvent, build_ics_calendar, deduplicate_events, parse_ics_events
 from .parser_filter import (
     CourseFilterSpec,
+    canonical_ue_key,
     compute_academic_year_cutoff,
     discover_ues_in_events,
     filter_events_for_course,
@@ -43,6 +44,7 @@ class ScheduleRequest:
     clean_summaries: bool = False
     academic_year: str = "auto"
     calendar_name: str = "EDT Master Info — Sorbonne"
+    anglais_room: str | None = None
 
 
 @dataclass(slots=True)
@@ -153,12 +155,16 @@ class CalendarService:
                 if chosen_vtz is None and vtz is not None:
                     chosen_vtz = vtz
 
+                room_override = (
+                    req.anglais_room if canonical_ue_key(spec.code) == "ANGLAIS" else None
+                )
                 filtered = filter_events_for_course(
                     events,
                     spec,
                     cutoff_yyyymmdd=cutoff,
                     cancelled_mode=req.cancelled_mode,
                     clean_summaries=req.clean_summaries,
+                    room_override=room_override,
                 )
                 if filtered:
                     matched_events = filtered

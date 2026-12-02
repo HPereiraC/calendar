@@ -45,6 +45,7 @@ MAX_UES_PER_REQUEST = 20
 MAX_QUERY_STRING_BYTES = 2048
 MAX_UE_PARAM_CHARS = 1024
 MAX_GROUP_NUMBER = 99
+MAX_ROOM_CHARS = 80
 MIN_ACADEMIC_YEAR = 2017
 MAX_ACADEMIC_YEAR = 2035
 GZIP_MIN_BYTES = 512
@@ -53,6 +54,7 @@ DEFAULT_CATALOG_CACHE_TTL = float(os.environ.get("CATALOG_CACHE_TTL", "1800"))  
 
 _RE_VALID_UE_CODE = re.compile(r"^[A-Z0-9_-]{2,24}$")
 _RE_VALID_YEAR = re.compile(r"^(\d{4})(?:-\d{4})?$")
+_RE_VALID_ROOM = re.compile(r"^[^\x00-\x1f\x7f<>]{1,80}$")
 HTML_CSP = (
     "default-src 'none'; "
     "script-src 'self'; "
@@ -118,6 +120,15 @@ def _validate_academic_year(raw_year: str) -> str:
     if start_year < MIN_ACADEMIC_YEAR or start_year > MAX_ACADEMIC_YEAR:
         raise ValueError("Année universitaire hors plage autorisée.")
     return val
+
+
+def _validate_room_param(raw_room: str) -> str | None:
+    cleaned = raw_room.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > MAX_ROOM_CHARS or not _RE_VALID_ROOM.match(cleaned):
+        raise ValueError("Paramètre 'anglais_room' invalide.")
+    return cleaned
 
 
 def _parse_bool_flag(values: list[str] | None, default: bool) -> bool:
@@ -331,6 +342,7 @@ class MasterCalBackend:
         try:
             courses = parse_ue_query_param(raw_ue)
             academic_year = _validate_academic_year((query.get("year") or ["auto"])[0])
+            anglais_room = _validate_room_param((query.get("anglais_room") or [""])[0])
         except ValueError as exc:
             return self._json_error(environ, start_response, "400 Bad Request", str(exc))
 
@@ -363,6 +375,7 @@ class MasterCalBackend:
             clean_summaries=clean_summaries,
             academic_year=academic_year,
             calendar_name=cal_name,
+            anglais_room=anglais_room,
         )
 
         try:

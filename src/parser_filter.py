@@ -279,9 +279,11 @@ def filter_events_for_course(
     cutoff_yyyymmdd: str | None,
     cancelled_mode: str = "keep",
     clean_summaries: bool = False,
+    room_override: str | None = None,
 ) -> list[VEvent]:
     """Filtre les VEVENT pour une UE en préservant la cohérence UID / RECURRENCE-ID / EXDATE."""
     target_key = canonical_ue_key(spec.code)
+    custom_room = room_override.strip() if room_override else ""
 
     masters: list[VEvent] = []
     overrides: list[VEvent] = []
@@ -310,6 +312,8 @@ def filter_events_for_course(
         cloned = ev.clone()
         if clean_summaries:
             cloned.set_text("SUMMARY", format_clean_summary(cloned, info))
+        if custom_room and info.session_type != "EXAM":
+            cloned.set_text("LOCATION", custom_room)
         output.append(cloned)
         if cloned.uid:
             kept_masters_by_uid[cloned.uid] = cloned
@@ -338,6 +342,8 @@ def filter_events_for_course(
         cloned = ev.clone()
         if clean_summaries:
             cloned.set_text("SUMMARY", format_clean_summary(cloned, info))
+        if custom_room and info.session_type != "EXAM":
+            cloned.set_text("LOCATION", custom_room)
         output.append(cloned)
 
     output.sort(
