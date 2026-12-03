@@ -40,7 +40,7 @@ RE_UE_TOKEN = re.compile(
 # Extraction de l'acronyme suivant le code UE (ex. LRC, DEEP-L), sans capturer -TD1 / -Cours
 _RE_ACRONYM = re.compile(
     r"^(?:MU|UM|U[45]M)[45]?[A-Z0-9]{4,6}[\s\-_]+"
-    r"([A-Za-z0-9]+(?:-(?!(?:Cours|CM|CS|TD\d*|TME\d*|TP\d*|Exam\w*|ER[12]|Gr\w*|G\d|Oral|Partiel|Soutenance)\b)[A-Za-z]+)?)",
+    r"([A-Za-z0-9]+(?:-(?!(?:Cours\w*|CM|CS|TD\d*|TME\d*|TP\d*|Exam\w*|ER\d*|ERat\w*|Gr\w*|G\d|Oral\w*|Partiel\w*|Session\w*|Soutenances?)\b)[A-Za-z]+)?)",
     re.IGNORECASE,
 )
 _RE_SESSION_WORD = re.compile(

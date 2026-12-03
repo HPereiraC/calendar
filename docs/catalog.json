@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T14:18:36Z",
+  "generated_at": "2026-12-03T14:41:50Z",
   "academic_year": "auto",
   "levels": [
     "M1",
@@ -404,7 +404,7 @@
     "M1_SESI": [
       {
         "code": "UM4IN100",
-        "name": "ARCHI-CoursAnglais",
+        "name": "ARCHI",
         "groups": [
           1,
           2,
@@ -619,7 +619,7 @@
       },
       {
         "code": "UM5IN250",
-        "name": "COCOMA-session",
+        "name": "COCOMA",
         "groups": [],
         "semester": "S1"
       },
@@ -646,7 +646,7 @@
       },
       {
         "code": "UM5IN256",
-        "name": "MADMC-Session",
+        "name": "MADMC",
         "groups": [],
         "semester": "S1"
       },
@@ -918,19 +918,19 @@
     "M2_RES": [
       {
         "code": "UM5IN050",
-        "name": "CELL-ERat",
+        "name": "CELL",
         "groups": [],
         "semester": "S1/S2"
       },
       {
         "code": "UM5IN067",
-        "name": "GAN-ERat",
+        "name": "GAN",
         "groups": [],
         "semester": "S1/S2"
       },
       {
         "code": "UM5IN060",
-        "name": "IOB-ERat",
+        "name": "IOB",
         "groups": [],
         "semester": "S1/S2"
       },
@@ -944,19 +944,19 @@
       },
       {
         "code": "UM5IN051",
-        "name": "MADRE-ERat",
+        "name": "MADRE",
         "groups": [],
         "semester": "S1/S2"
       },
       {
         "code": "UM5IN054",
-        "name": "MEPS-ERat",
+        "name": "MEPS",
         "groups": [],
         "semester": "S1/S2"
       },
       {
         "code": "UM5IN056",
-        "name": "NOVA-ERat",
+        "name": "NOVA",
         "groups": [
           2
         ],
@@ -1012,7 +1012,7 @@
       },
       {
         "code": "UM5IN166",
-        "name": "HOTOP-Soutenances",
+        "name": "HOTOP",
         "groups": [],
         "semester": "S1/S2"
       },
@@ -1090,7 +1090,7 @@
     "M2_STL": [
       {
         "code": "UM5IN550",
-        "name": "AAGA-Soutenances",
+        "name": "AAGA",
         "groups": [],
         "semester": "S1"
       },

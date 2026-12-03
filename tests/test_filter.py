@@ -226,6 +226,49 @@ class TestUECodeAndGroupExtraction(unittest.TestCase):
         self.assertFalse(should_keep_session(extract_session_info("UM4IN800-LRC-TME2"), spec))
         self.assertTrue(should_keep_session(extract_session_info("UM4IN800-LRC-ExamenR2"), spec))
 
+    def test_acronym_discovery_strips_session_suffixes(self) -> None:
+        raw_ics = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:A1
+DTSTART;TZID=Europe/Paris:20260915T083000
+DTEND;TZID=Europe/Paris:20260915T103000
+SUMMARY:UM4IN100-ARCHI-CoursAnglais
+END:VEVENT
+BEGIN:VEVENT
+UID:A2
+DTSTART;TZID=Europe/Paris:20260916T083000
+DTEND;TZID=Europe/Paris:20260916T103000
+SUMMARY:UM5IN050-CELL-ERat
+END:VEVENT
+BEGIN:VEVENT
+UID:A3
+DTSTART;TZID=Europe/Paris:20260917T083000
+DTEND;TZID=Europe/Paris:20260917T103000
+SUMMARY:UM5IN550-AAGA-Soutenances
+END:VEVENT
+BEGIN:VEVENT
+UID:A4
+DTSTART;TZID=Europe/Paris:20260918T083000
+DTEND;TZID=Europe/Paris:20260918T103000
+SUMMARY:UM5IN250-COCOMA-session
+END:VEVENT
+BEGIN:VEVENT
+UID:A5
+DTSTART;TZID=Europe/Paris:20260919T083000
+DTEND;TZID=Europe/Paris:20260919T103000
+SUMMARY:UM5IN861-DEEP-L-Cours
+END:VEVENT
+END:VCALENDAR
+"""
+        events, _ = parse_ics_events(raw_ics, cutoff_yyyymmdd="20260815")
+        by_code = {u.code: u.display_name for u in discover_ues_in_events(events, "20260815")}
+        self.assertEqual(by_code["UM4IN100"], "ARCHI")
+        self.assertEqual(by_code["UM5IN050"], "CELL")
+        self.assertEqual(by_code["UM5IN550"], "AAGA")
+        self.assertEqual(by_code["UM5IN250"], "COCOMA")
+        self.assertEqual(by_code["UM5IN861"], "DEEP-L")
+
 
 class TestEndToEndCalendarFiltering(unittest.TestCase):
     def test_early_cutoff_during_parsing(self) -> None:
