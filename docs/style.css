@@ -167,8 +167,13 @@ code {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
+}
+
+.step-desc {
+  margin: -4px 0 14px;
+  font-size: 13.5px;
 }
 
 .step-actions {
@@ -233,10 +238,6 @@ summary:focus-visible {
   min-height: 38px;
 }
 
-.segmented-sm {
-  min-height: 28px;
-}
-
 .seg-option {
   position: relative;
   cursor: pointer;
@@ -252,17 +253,12 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 18px;
+  padding: 0 15px;
   height: 100%;
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--fg);
   background: var(--bg);
-}
-
-.segmented-sm .seg-option span {
-  padding: 0 10px;
-  font-size: 12px;
 }
 
 .seg-option + .seg-option span {
@@ -280,19 +276,17 @@ summary:focus-visible {
   outline-offset: -2px;
 }
 
-/* Grille des cours : nom du cours en avant, code UE en secondaire */
+/* Grille des cours : nom du cours en avant, code UE et intitulé complet en secondaire */
 .ue-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 8px;
-  margin-bottom: 18px;
 }
 
 .ue-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 9px;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 2px;
@@ -309,17 +303,26 @@ summary:focus-visible {
   background: var(--surface);
 }
 
-.ue-card-main {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
 .ue-card input[type="checkbox"] {
   accent-color: var(--fg);
-  margin: 0;
+  margin: 3px 0 0;
   flex-shrink: 0;
+}
+
+.ue-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ue-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
 .ue-label-stack {
@@ -342,6 +345,15 @@ summary:focus-visible {
   color: var(--muted);
 }
 
+.course-subtitle {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ue-meta {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -349,42 +361,29 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 
-/* Sélecteur d'options (cours d'autres parcours) */
-.options-picker {
-  padding-top: 16px;
-  border-top: 1px dashed var(--border);
-}
-
-.options-picker-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.subsection-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
+/* Étape 03 : Options d'autres parcours */
 .chip-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .chip {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   padding: 4px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 2px;
   background: var(--surface);
   font-size: 13px;
+}
+
+.chip-origin {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .chip-remove {
@@ -403,7 +402,7 @@ summary:focus-visible {
 }
 
 .picker-controls {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .picker-search input {
@@ -414,13 +413,15 @@ summary:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
 }
 
 .parcours-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
   font-family: var(--font-mono);
   font-size: 12px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 2px;
   background: var(--bg);
@@ -430,6 +431,12 @@ summary:focus-visible {
 
 .parcours-tab:hover {
   background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+.parcours-tab-count {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .parcours-tab[aria-selected="true"] {
@@ -439,12 +446,20 @@ summary:focus-visible {
   font-weight: 600;
 }
 
-.option-results {
-  margin-top: 8px;
+.parcours-tab[aria-selected="true"] .parcours-tab-count {
+  color: var(--bg);
+  opacity: 0.8;
 }
 
-.option-results .ue-grid {
-  margin-bottom: 0;
+.option-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+}
+
+.option-results {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
 }
 
 /* Réglages du flux (étape 04) */

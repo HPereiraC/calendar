@@ -41,7 +41,7 @@ CalDAV Sorbonne (20 parcours M1/M2)
   └─ Compression gzip et validation conditionnelle ETag / 304 Not Modified
         │
         ▼
-  Frontend statique (docs/ — 15,6 Ko gzippé, zéro dépendance)
+  Frontend statique (docs/ — 24,5 Ko gzippé, zéro dépendance)
   └─ Rendu instantané (cache local + catalogue pré-indexé des 156 cours)
 ```
 
@@ -49,8 +49,8 @@ CalDAV Sorbonne (20 parcours M1/M2)
 | :--- | :--- |
 | `GET /api/catalog` (à froid, `gzip`) | **~0,3 ms** (`1,9 Ko`) |
 | `GET /api/ics` (cache chaud) | **< 4 ms** |
-| Frontend + catalogue complet (156 UEs) | **15,6 Ko** (`gzip`) |
-| Suite de tests unitaires (`unittest`) | **24 tests** (`CI/CD GitHub Actions`) |
+| Frontend + catalogue complet (156 UEs) | **24,5 Ko** (`gzip`) |
+| Suite de tests unitaires (`unittest`) | **25 tests** (`CI/CD GitHub Actions`) |
 
 ## Liens utiles
 

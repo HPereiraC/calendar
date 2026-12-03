@@ -86,19 +86,9 @@
             </label>
           </div>
         </div>
-        <label class="field field-grow">
-          <span class="field-label">Parcours principal</span>
-          <select id="specialty-select"></select>
-        </label>
-      </div>
-    </section>
-
-    <!-- 02. Cours du parcours et options (UEs d'autres parcours) -->
-    <section class="step" aria-labelledby="step-courses">
-      <div class="step-head">
-        <h2 id="step-courses"><span class="step-num">02</span> Cours et options</h2>
-        <div class="step-actions">
-          <div class="segmented segmented-sm" role="radiogroup" aria-label="Filtrer par semestre">
+        <div class="field">
+          <span class="field-label">Semestre</span>
+          <div class="segmented" role="radiogroup" aria-label="Filtrer par semestre">
             <label class="seg-option">
               <input type="radio" name="semester" value="ALL" checked>
               <span>Tous</span>
@@ -112,61 +102,81 @@
               <span>S2</span>
             </label>
           </div>
+        </div>
+        <label class="field field-grow">
+          <span class="field-label">Parcours principal</span>
+          <select id="specialty-select"></select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 02. Cours de votre parcours -->
+    <section class="step" aria-labelledby="step-courses">
+      <div class="step-head">
+        <h2 id="step-courses"><span class="step-num">02</span> Cours de votre parcours</h2>
+        <div class="step-actions">
           <span id="selected-count" class="muted mono">0 cours</span>
           <button id="select-all-btn" type="button" class="text-btn">Tout cocher</button>
           <button id="clear-parcours-btn" type="button" class="text-btn">Décocher</button>
         </div>
       </div>
+      <p id="parcours-desc" class="step-desc muted">Cochez uniquement les UEs que vous suivez au sein de votre parcours principal.</p>
 
       <div id="ue-list" class="ue-grid" aria-live="polite">
         <p class="muted">Chargement du catalogue…</p>
       </div>
-
-      <!-- Bloc dédié à l'ajout d'options (cours d'autres parcours) -->
-      <div class="options-picker">
-        <div class="options-picker-head">
-          <span class="subsection-title">Options (cours d'autres parcours)</span>
-          <span id="extra-count" class="muted mono"></span>
-        </div>
-
-        <!-- Options déjà ajoutées (visibles et retirables en un clic) -->
-        <div id="selected-extras" class="chip-list" hidden></div>
-
-        <!-- Recherche rapide + navigation par parcours en un clic -->
-        <div class="picker-controls">
-          <div class="picker-search">
-            <label class="sr-only" for="ue-search">Rechercher une option</label>
-            <input
-              id="ue-search"
-              type="search"
-              placeholder="Rechercher une option (ex. LRC, MLBDA, PSCR…) — touche /"
-              autocomplete="off"
-            >
-          </div>
-        </div>
-
-        <div id="option-parcours-tabs" class="parcours-tabs" role="tablist" aria-label="Parcourir les options par parcours"></div>
-
-        <div id="option-results" class="option-results" hidden></div>
-      </div>
     </section>
 
-    <!-- 03. Groupes -->
+    <!-- 03. Options d'autres parcours (facultatif) -->
+    <section class="step" aria-labelledby="step-options">
+      <div class="step-head">
+        <h2 id="step-options"><span class="step-num">03</span> Options d'autres parcours</h2>
+        <div class="step-actions">
+          <span id="extra-count" class="muted mono">Facultatif</span>
+          <button id="clear-extras-btn" type="button" class="text-btn" hidden>Tout retirer</button>
+        </div>
+      </div>
+      <p class="step-desc muted">Vous suivez une UE mutualisée ou hors parcours ? Recherchez-la par nom, thème ou code (<code>MU4IN…</code> / <code>UM4IN…</code>), parcourez « Tous » les cours du niveau, ou filtrez par spécialité.</p>
+
+      <!-- Options déjà ajoutées (visibles et retirables en un clic) -->
+      <div id="selected-extras" class="chip-list" hidden></div>
+
+      <!-- Recherche rapide + navigation par spécialité en un clic -->
+      <div class="picker-controls">
+        <div class="picker-search">
+          <label class="sr-only" for="ue-search">Rechercher une option hors parcours</label>
+          <input
+            id="ue-search"
+            type="search"
+            placeholder="Rechercher par acronyme, intitulé ou code (ex. MLBDA, bases de données, MU4IN801…) — touche /"
+            autocomplete="off"
+          >
+        </div>
+      </div>
+
+      <div id="option-parcours-tabs" class="parcours-tabs" role="tablist" aria-label="Parcourir les options par spécialité"></div>
+
+      <p id="option-hint" class="option-hint muted">Cliquez sur « Tous » pour parcourir toutes les options du niveau, ou choisissez une spécialité ci-dessus.</p>
+
+      <div id="option-results" class="option-results" hidden></div>
+    </section>
+
+    <!-- 04. Groupes -->
     <section class="step" aria-labelledby="step-groups">
       <div class="step-head">
-        <h2 id="step-groups"><span class="step-num">03</span> Groupes</h2>
+        <h2 id="step-groups"><span class="step-num">04</span> Groupes</h2>
         <span id="conflict-status" class="muted mono" aria-live="polite">Sélection en un clic par cours</span>
       </div>
       <div id="groups-container" class="groups-table">
-        <p class="muted">Sélectionnez au moins un cours à l'étape 02.</p>
+        <p class="muted">Sélectionnez au moins un cours aux étapes 02 ou 03.</p>
       </div>
       <div id="conflicts-box" class="conflicts-box" hidden role="region" aria-label="Conflits d'horaires"></div>
     </section>
 
-    <!-- 04. URL d'abonnement -->
+    <!-- 05. URL d'abonnement -->
     <section class="step step-last" aria-labelledby="step-url">
       <div class="step-head">
-        <h2 id="step-url"><span class="step-num">04</span> URL d'abonnement</h2>
+        <h2 id="step-url"><span class="step-num">05</span> URL d'abonnement</h2>
       </div>
 
       <fieldset class="options">

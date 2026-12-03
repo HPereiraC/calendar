@@ -6,11 +6,184 @@
  */
 const STORAGE_STATE_KEY = "mastercal_selection_v1";
 const STORAGE_THEME_KEY = "mastercal_theme";
-const STORAGE_CATALOG_KEY = "mastercal_catalog_cache_v2";
+const STORAGE_CATALOG_KEY = "mastercal_catalog_cache_v3";
 const VALID_UE_CODE_RE = /^[A-Z0-9_-]{2,24}$/;
 const VALID_GROUP_RE = /^[1-9]\d?$/;
 const MAX_SELECTED_UES = 20;
+const MAX_SEARCH_RESULTS = 30;
 const MAX_ROOM_CHARS = 80;
+
+/** Intitulés officiels vérifiés des UEs du Master Informatique de Sorbonne Université. */
+const UE_FULL_TITLES = {
+  ANGLAIS: "Langue vivante — Anglais",
+  OIP: "Orientation et insertion professionnelle",
+  // M1 RES
+  UM4IN001: "Architecture des réseaux",
+  UM4IN002: "Réseaux de télécommunications",
+  UM4IN011: "Algorithmique pour les réseaux",
+  UM4IN012: "Communications numériques",
+  UM4IN013: "Informatique sans fil et mobile (WiMob)",
+  UM4IN014: "Programmation réseaux",
+  // M1 SESI
+  UM4EE101: "Électronique des systèmes analogiques",
+  UM4IN100: "Architecture des processeurs",
+  UM4IN101: "Conception de circuits intégrés numériques (VLSI)",
+  UM4IN103: "Modélisation objet pour la conception de circuits",
+  UM4IN104: "Traitement du signal",
+  UM4IN106: "Architecture des systèmes multi-processeurs et multi-cœurs",
+  UM4IN108: "Systèmes programmables sur FPGA",
+  UM4IN109: "Interface et objets connectés (IoT)",
+  UM4IN111: "Programmation parallèle pour systèmes embarqués",
+  // M1 ANDROIDE (AI2D)
+  UM4IN200: "Modélisation, optimisation, graphes et programmation linéaire",
+  UM4IN201: "Résolution de problèmes",
+  UM4IN202: "Fondements des systèmes multi-agents",
+  UM4IN203: "Interaction humain-machine",
+  UM4IN204: "Décision et jeux",
+  UM4IN207: "Apprentissage et robotique",
+  UM4IN211: "Introduction à la recherche",
+  // M1 SAR
+  UM4IN400: "Programmation système concurrente et répartie",
+  UM4IN401: "Architecture avancée des noyaux des systèmes",
+  UM4IN402: "Programmation au cœur du noyau Linux",
+  UM4IN403: "Algorithmique répartie",
+  UM4IN404: "Systèmes répartis et client/serveur",
+  UM4IN405: "Sécurité et administration des systèmes",
+  UM4IN407: "Sécurité, fiabilité et temps réel",
+  // M1 STL
+  UM4IN500: "Algorithmique avancée",
+  UM4IN501: "Développement de langages de programmation",
+  UM4IN503: "Analyse des programmes et sémantique",
+  UM4IN504: "Compilation avancée",
+  UM4IN505: "Conception et pratique de l'algorithmique",
+  UM4IN506: "Composants logiciels",
+  UM4IN507: "Programmation concurrente, réactive, répartie et réticulaire",
+  UM4IN510: "Programmation avancée en style fonctionnel",
+  UM4IN511: "Ouverture professionnelle et thématique",
+  // M1 IMA
+  UM4IN600: "Bases du traitement d'images",
+  UM4IN601: "Modèles et algorithmes probabilistes et statistiques",
+  UM4IN602: "Informatique graphique 3D",
+  // M1 BIM
+  UM4IN700: "Algorithmes sur les arbres et les graphes en bio-informatique",
+  UM4IN701: "Statistiques en bio-informatique et algorithmes sur les séquences",
+  UM4IN702: "Modèles mathématiques et computationnels en neurosciences",
+  UM4IN704: "Systèmes dynamiques et équations différentielles",
+  UM4IN705: "Deep Learning pour la biologie et la biomédecine",
+  // M1 DAC (MIND)
+  UM4IN800: "Logique et représentation des connaissances",
+  UM4IN801: "Modèles et langages pour les bases de données avancés",
+  UM4IN803: "Stockage et accès aux mégadonnées (Big Data)",
+  UM4IN806: "Intelligence artificielle et manipulation symbolique",
+  UM4IN811: "Apprentissage automatique (Machine Learning)",
+  UM4IN813: "Recherche d'information et traitement automatique des langues",
+  UM4IN814: "Science des données, apprentissage et applications",
+  UM4IN815: "Introduction au Deep Learning",
+  // M1 SFPN (CCA)
+  UM4IN900: "Complexité, algorithmes probabilistes et approchés",
+  UM4IN901: "Modélisation numérique et symbolique",
+  UM4IN902: "Fondements de l'algorithmique algébrique",
+  UM4IN903: "Programmation parallèle et calcul haute performance",
+  UM4IN904: "Introduction à la cryptologie moderne",
+  UM4IN910: "Algorithmique numérique",
+  UM4IN920: "Algorithmique numérique avancée",
+  // M1 IQ
+  UM4INQ01: "Bases de physique quantique",
+  UM4INQ02: "Physique quantique pour l'informatique",
+  UM4INQ05: "Informatique et communications quantiques",
+  UM4INQ51: "Introduction à l'information quantique",
+  // M2 RES
+  UM5IN050: "Réseaux cellulaires et mobiles (4G/5G)",
+  UM5IN051: "Méthodologie d'analyse de données réseaux",
+  UM5IN053: "Ingénierie du trafic et qualité de service",
+  UM5IN054: "Modélisation et évaluation de performances des systèmes",
+  UM5IN056: "Virtualisation et automatisation des réseaux",
+  UM5IN059: "Sécurité des réseaux",
+  UM5IN060: "Internet of Blockchain",
+  UM5IN067: "Analyse de graphes et métrologie des réseaux",
+  // M2 SESI
+  UM5IN150: "Modélisation, analyse et simulation de systèmes sur puce (SoC)",
+  UM5IN156: "Conception sur plateforme et synthèse de haut niveau (HLS)",
+  UM5IN159: "Méthodes et outils pour la conception avancée de circuits",
+  UM5IN160: "Parallélisme et accélérateurs pour le calcul sur cluster",
+  UM5IN161: "Traitement numérique du signal (DSP)",
+  UM5IN162: "Systèmes many-cœurs",
+  UM5IN165: "Interfaces matérielles pour systèmes embarqués",
+  UM5IN166: "Séminaires thématiques avancés (Hot Topics)",
+  // M2 ANDROIDE (AI2D)
+  UM5IN250: "Coordination et consensus multi-agents",
+  UM5IN251: "Modèles et algorithmes d'ordonnancement",
+  UM5IN252: "Interaction humain-intelligence artificielle",
+  UM5IN253: "Modèles et algorithmes pour la décision dans l'incertain",
+  UM5IN254: "Modélisation et simulation multi-agents",
+  UM5IN256: "Décision multicritère et décision collective",
+  UM5IN257: "Algorithmes pour l'optimisation et la théorie des jeux",
+  UM5IN258: "IA pour l'adaptation d'environnements multimodaux",
+  // M2 SAR
+  UM5IN450: "Algorithmique répartie avancée",
+  UM5IN451: "Infrastructures et plateformes Cloud distribuées",
+  UM5IN453: "Noyaux multi-cœurs et virtualisation",
+  UM5IN455: "Applications et systèmes temps réel embarqués",
+  // M2 STL
+  UM5IN550: "Analyse d'algorithmes et génération aléatoire",
+  UM5IN551: "Architecture logicielle pour systèmes cyber-physiques autonomes",
+  UM5IN552: "Développement d'algorithmes d'applications réticulaires",
+  UM5IN553: "Paradigmes de programmation concurrente",
+  UM5IN554: "Spécification et validation de programmes",
+  UM5IN555: "Typage et analyse statique",
+  UM5IN556: "Groupe de recherche en algorithmique et programmation avancées",
+  UM5IN558: "Gestion de projet logiciel",
+  UM5IN559: "Projet d'ingénierie logicielle",
+  // M2 IMA
+  UM5IN650: "Méthodes avancées pour l'analyse d'images",
+  UM5IN651: "Vision par ordinateur avancée",
+  UM5IN652: "Reconnaissance des formes et IA pour l'image",
+  UM5IN653: "Informatique graphique 3D avancée",
+  UM5IN654: "Imagerie biomédicale",
+  UM5IN655: "Méthodologie et applications en imagerie médicale",
+  UM5IN656: "Séminaires et pratique en imagerie",
+  // M2 BIM
+  UM5IN733: "Génomique computationnelle",
+  UM5IN752: "Génétique des populations",
+  UM5IN755: "Bio-informatique structurale",
+  UM5IN757: "Projet collaboratif de biologie computationnelle",
+  // M2 DAC (MIND)
+  UM5IN852: "Analyse de données à grande échelle (Large Scale Data Analytics)",
+  UM5IN861: "Apprentissage profond (Deep Learning)",
+  UM5IN863: "Méthodologie en science des données et recherche",
+  UM5IN868: "IA explicable (Explainable AI)",
+  UM5IN870: "Graphes de données et de connaissances",
+  UM5IN871: "Approches symboliques pour l'éthique computationnelle",
+  UM5IN872: "Apprentissage par renforcement (Reinforcement Learning)",
+  UM5IN873: "Apprentissage profond avancé (Advanced Deep Learning)",
+  UM5IN874: "Grands modèles de langage (Large Language Models)",
+  // M2 SFPN (CCA)
+  UM5IN950: "Arithmétique flottante et analyse d'erreurs",
+  UM5IN951: "Cryptologie avancée et appliquée",
+  UM5IN952: "Calcul haute performance et architectures many-cœurs",
+  UM5IN953: "Résolution de systèmes polynomiaux",
+  UM5IN954: "Attaques par canaux auxiliaires (Side-Channel Attacks)",
+  // M2 IQ
+  UM5INQ01: "Algorithmes quantiques (Quantum Algorithms)",
+  UM5INQ02: "Cryptographie quantique (Quantum Cryptography)",
+  UM5INQ11: "Algorithmes quantiques avancés",
+  UM5INQ12: "Cryptographie quantique avancée",
+  UM5PYQ03: "Théorie de l'information quantique",
+  UM5PYQ04: "Calcul quantique photonique",
+};
+
+const SPECIALTY_KEYWORDS = {
+  ANDROIDE: "AI2D intelligence artificielle decision robotique recherche operationnelle multi agents",
+  BIM: "bioinformatique biologie modelisation",
+  DAC: "MIND donnees apprentissage connaissances data science machine learning",
+  IMA: "image vision informatique graphique 3d",
+  IQ: "QI information quantique quantum",
+  RES: "reseaux internet cybersecurite telecoms cloud",
+  SAR: "systemes repartis distribues os noyau linux",
+  SESI: "systemes electroniques embarques materiel soc vlsi",
+  SFPN: "CCA HPC securite fiabilite performance cryptologie calcul haute performance",
+  STL: "science technologie logiciel genie programmation langages",
+};
 
 const state = {
   catalog: null,
@@ -33,13 +206,16 @@ const el = {
   specialty: document.getElementById("specialty-select"),
   resetBtn: document.getElementById("reset-btn"),
   selectedCount: document.getElementById("selected-count"),
+  parcoursDesc: document.getElementById("parcours-desc"),
   selectAllBtn: document.getElementById("select-all-btn"),
   clearParcoursBtn: document.getElementById("clear-parcours-btn"),
   ueList: document.getElementById("ue-list"),
   extraCount: document.getElementById("extra-count"),
+  clearExtrasBtn: document.getElementById("clear-extras-btn"),
   selectedExtras: document.getElementById("selected-extras"),
   ueSearch: document.getElementById("ue-search"),
   optionParcoursTabs: document.getElementById("option-parcours-tabs"),
+  optionHint: document.getElementById("option-hint"),
   optionResults: document.getElementById("option-results"),
   optGeneral: document.getElementById("opt-general"),
   optRooms: document.getElementById("opt-rooms"),
@@ -81,6 +257,37 @@ function getCourseDisplayName(item) {
 function shouldShowCode(item) {
   const display = getCourseDisplayName(item);
   return Boolean(item.code) && item.code.toUpperCase() !== display.toUpperCase();
+}
+
+/** Retourne l'intitulé complet vérifié d'une UE (chaîne vide si inconnu). */
+function getCourseFullTitle(item) {
+  if (!item || !item.code) return "";
+  return UE_FULL_TITLES[item.code.toUpperCase()] || "";
+}
+
+/** Normalise une chaîne pour la recherche (sans accents, majuscules, ponctuation unifiée). */
+function normalizeSearchText(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+}
+
+/** Génère les variantes de code UE (UM4IN801, MU4IN801, 4IN801) pour tolérer les brochures IPWeb/Moodle. */
+function buildUeCodeSearchTokens(code) {
+  const upper = String(code || "").toUpperCase();
+  if (!upper) return "";
+  const variants = [upper];
+  if (upper.startsWith("UM")) {
+    const bare = upper.slice(2);
+    variants.push(`MU${bare}`, bare);
+  } else if (upper.startsWith("MU")) {
+    const bare = upper.slice(2);
+    variants.push(`UM${bare}`, bare);
+  }
+  return variants.join(" ");
 }
 
 /* ---- Gestion du thème clair / sombre (bouton lune SVG) ---- */
@@ -188,26 +395,47 @@ async function revalidateCatalogFromApi() {
 
 function buildSearchIndex() {
   state.ueByCode.clear();
-  const seen = new Set();
-  const list = [];
+  const seen = new Map();
   for (const [parcoursKey, ues] of Object.entries(state.catalog.parcours || {})) {
+    const [, specId = ""] = parcoursKey.split("_");
+    const specKeywords = SPECIALTY_KEYWORDS[specId] || "";
     for (const ue of ues) {
+      const displayName = getCourseDisplayName(ue);
+      const compactName = displayName.replace(/[^A-Za-z0-9]/g, "");
+      const fullTitle = getCourseFullTitle(ue);
+      const rawSearch = [
+        displayName,
+        compactName,
+        buildUeCodeSearchTokens(ue.code),
+        fullTitle,
+        parcoursKey.replace("_", " "),
+        specKeywords,
+      ].join(" ");
       const enriched = {
         ...ue,
-        name: getCourseDisplayName(ue),
+        name: displayName,
+        fullTitle,
         sourceParcours: parcoursKey,
-        searchKey: `${getCourseDisplayName(ue)} ${ue.code} ${parcoursKey.replace("_", " ")}`.toUpperCase(),
+        parcoursSet: new Set([parcoursKey]),
+        nameNorm: normalizeSearchText(displayName),
+        codeNorm: normalizeSearchText(buildUeCodeSearchTokens(ue.code)),
+        searchKey: normalizeSearchText(rawSearch),
       };
       if (!state.ueByCode.has(ue.code)) {
         state.ueByCode.set(ue.code, enriched);
       }
-      if (ue.code !== "ANGLAIS" && ue.code !== "OIP" && !seen.has(ue.code)) {
-        seen.add(ue.code);
-        list.push(enriched);
+      if (ue.code === "ANGLAIS" || ue.code === "OIP") continue;
+
+      const existing = seen.get(ue.code);
+      if (existing) {
+        existing.parcoursSet.add(parcoursKey);
+        existing.searchKey = `${existing.searchKey} ${normalizeSearchText(`${parcoursKey.replace("_", " ")} ${specKeywords}`)}`.trim();
+      } else {
+        seen.set(ue.code, enriched);
       }
     }
   }
-  state.allUesIndex = list.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  state.allUesIndex = Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 
 function matchesSemester(ue, filter) {
@@ -376,25 +604,29 @@ function renderSpecialties() {
   el.specialty.replaceChildren(frag);
 }
 
-/** Fabrique une carte de cours homogène (nom en premier, code UE en secondaire). */
+/** Fabrique une carte de cours homogène (nom en premier, code UE et intitulé complet en secondaire). */
 function createCourseCard(ue, sourceParcours, showOrigin = false) {
   const label = document.createElement("label");
   label.className = "ue-card";
-
-  const main = document.createElement("span");
-  main.className = "ue-card-main";
 
   const cb = document.createElement("input");
   cb.type = "checkbox";
   cb.checked = state.selected.has(ue.code);
   cb.addEventListener("change", () => toggleUe(ue, sourceParcours, cb.checked));
 
+  const body = document.createElement("span");
+  body.className = "ue-card-body";
+
+  const top = document.createElement("span");
+  top.className = "ue-card-top";
+
   const stack = document.createElement("span");
   stack.className = "ue-label-stack";
 
+  const displayName = getCourseDisplayName(ue);
   const nameSpan = document.createElement("span");
   nameSpan.className = "course-name";
-  nameSpan.textContent = getCourseDisplayName(ue);
+  nameSpan.textContent = displayName;
   stack.appendChild(nameSpan);
 
   if (shouldShowCode(ue)) {
@@ -403,9 +635,7 @@ function createCourseCard(ue, sourceParcours, showOrigin = false) {
     codeSpan.textContent = ue.code;
     stack.appendChild(codeSpan);
   }
-
-  main.append(cb, stack);
-  label.appendChild(main);
+  top.appendChild(stack);
 
   const metaParts = [];
   if (showOrigin && sourceParcours) {
@@ -421,9 +651,23 @@ function createCourseCard(ue, sourceParcours, showOrigin = false) {
     const meta = document.createElement("span");
     meta.className = "ue-meta";
     meta.textContent = metaParts.join(" · ");
-    label.appendChild(meta);
+    top.appendChild(meta);
   }
 
+  body.appendChild(top);
+
+  const fullTitle = getCourseFullTitle(ue);
+  if (fullTitle) {
+    const sub = document.createElement("span");
+    sub.className = "course-subtitle";
+    sub.textContent = fullTitle;
+    body.appendChild(sub);
+    label.title = shouldShowCode(ue)
+      ? `${displayName} (${ue.code}) — ${fullTitle}`
+      : `${displayName} — ${fullTitle}`;
+  }
+
+  label.append(cb, body);
   return label;
 }
 
@@ -446,10 +690,18 @@ function toggleUe(ue, sourceParcours, checked) {
   refreshSelectionViews();
 }
 
+function updateParcoursHeader() {
+  const visibleParcoursUes = getCurrentParcoursUes(true);
+  const checkedInParcours = visibleParcoursUes.filter((u) => state.selected.has(u.code)).length;
+  el.selectedCount.textContent = `${checkedInParcours} / ${visibleParcoursUes.length} cochés`;
+
+  const semSuffix = state.semesterFilter !== "ALL" ? ` (${state.semesterFilter})` : "";
+  el.parcoursDesc.textContent = `Cochez uniquement les UEs suivies au sein de ${state.level} ${state.specialty}${semSuffix}.`;
+}
+
 function refreshSelectionViews() {
-  const count = state.selected.size;
-  el.selectedCount.textContent = `${count} cours`;
-  el.resetBtn.hidden = count === 0;
+  el.resetBtn.hidden = state.selected.size === 0;
+  updateParcoursHeader();
   renderUeList();
   renderSelectedExtras();
   renderOptionParcoursTabs();
@@ -482,22 +734,25 @@ function renderUeList() {
   el.ueList.replaceChildren(frag);
 }
 
-/* ---- Sélecteur d'options (cours pris dans d'autres parcours) ---- */
+/* ---- Étape 03 : Options d'autres parcours ---- */
 
 function renderSelectedExtras() {
   const currentCodes = new Set(getCurrentParcoursUes(false).map((u) => u.code));
   const extras = Array.from(state.selected.values()).filter((item) => !currentCodes.has(item.code));
 
-  el.extraCount.textContent =
-    extras.length > 0 ? `${extras.length} ajoutée${extras.length > 1 ? "s" : ""}` : "";
-
   if (extras.length === 0) {
+    el.extraCount.textContent = "Facultatif";
+    el.clearExtrasBtn.hidden = true;
     el.selectedExtras.hidden = true;
     el.selectedExtras.replaceChildren();
     return;
   }
 
+  el.extraCount.textContent =
+    extras.length === 1 ? "1 option ajoutée" : `${extras.length} options ajoutées`;
+  el.clearExtrasBtn.hidden = false;
   el.selectedExtras.hidden = false;
+
   const frag = document.createDocumentFragment();
   for (const item of extras) {
     const chip = document.createElement("span");
@@ -515,6 +770,16 @@ function renderSelectedExtras() {
       chip.appendChild(code);
     }
 
+    if (item.sourceParcours) {
+      const origin = document.createElement("span");
+      origin.className = "chip-origin";
+      const shortOrigin = item.sourceParcours.includes("_")
+        ? item.sourceParcours.split("_")[1]
+        : item.sourceParcours;
+      origin.textContent = `· ${shortOrigin}`;
+      chip.appendChild(origin);
+    }
+
     const rm = document.createElement("button");
     rm.type = "button";
     rm.className = "chip-remove";
@@ -528,6 +793,54 @@ function renderSelectedExtras() {
   el.selectedExtras.replaceChildren(frag);
 }
 
+/** Retourne toutes les UEs hors parcours principal pour le niveau et semestre courants. */
+function getAllExternalUesForCurrentLevel() {
+  if (!state.catalog || !state.catalog.specialties) return [];
+  const currentCodes = new Set(getCurrentParcoursUes(false).map((u) => u.code));
+  const seen = new Set();
+  const list = [];
+
+  for (const spec of state.catalog.specialties) {
+    if (spec.id === state.specialty) continue;
+    const sourceParcours = `${state.level}_${spec.id}`;
+    const ues = getParcoursUes(state.level, spec.id, true);
+    for (const ue of ues) {
+      if (ue.code === "ANGLAIS" || ue.code === "OIP") continue;
+      if (currentCodes.has(ue.code) || seen.has(ue.code)) continue;
+      seen.add(ue.code);
+      list.push({ ue, sourceParcours });
+    }
+  }
+  return list.sort((a, b) =>
+    getCourseDisplayName(a.ue).localeCompare(getCourseDisplayName(b.ue), "fr")
+  );
+}
+
+function createParcoursTabButton(tabId, labelText, count) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "parcours-tab";
+  btn.setAttribute("role", "tab");
+  const isActive = state.optionParcoursTab === tabId;
+  btn.setAttribute("aria-selected", String(isActive));
+
+  const lbl = document.createElement("span");
+  lbl.textContent = labelText;
+  const cnt = document.createElement("span");
+  cnt.className = "parcours-tab-count";
+  cnt.textContent = `· ${count}`;
+  btn.append(lbl, cnt);
+
+  btn.addEventListener("click", () => {
+    // Cliquer sur l'onglet actif le referme proprement
+    state.optionParcoursTab = isActive ? "" : tabId;
+    el.ueSearch.value = "";
+    renderOptionParcoursTabs();
+    renderOptionResults();
+  });
+  return btn;
+}
+
 function renderOptionParcoursTabs() {
   if (!state.catalog || !state.catalog.specialties) return;
   if (state.optionParcoursTab === state.specialty) {
@@ -535,6 +848,13 @@ function renderOptionParcoursTabs() {
   }
 
   const frag = document.createDocumentFragment();
+  const allExternal = getAllExternalUesForCurrentLevel();
+  if (allExternal.length > 0) {
+    frag.appendChild(createParcoursTabButton("ALL", "Tous", allExternal.length));
+  } else if (state.optionParcoursTab === "ALL") {
+    state.optionParcoursTab = "";
+  }
+
   for (const spec of state.catalog.specialties) {
     if (spec.id === state.specialty) continue;
 
@@ -543,42 +863,41 @@ function renderOptionParcoursTabs() {
     );
     if (ues.length === 0) continue;
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "parcours-tab";
-    btn.setAttribute("role", "tab");
-    const isActive = state.optionParcoursTab === spec.id;
-    btn.setAttribute("aria-selected", String(isActive));
-    btn.textContent = spec.label;
-    btn.addEventListener("click", () => {
-      // Cliquer sur l'onglet actif le referme proprement
-      state.optionParcoursTab = isActive ? "" : spec.id;
-      el.ueSearch.value = "";
-      renderOptionParcoursTabs();
-      renderOptionResults();
-    });
-    frag.appendChild(btn);
+    frag.appendChild(createParcoursTabButton(spec.id, spec.label, ues.length));
   }
   el.optionParcoursTabs.replaceChildren(frag);
 }
 
 function findOptionSearchMatches(query) {
-  const needle = query.trim().toUpperCase();
+  const needle = normalizeSearchText(query);
   if (!needle) return [];
+  const tokens = needle.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [];
 
   const currentCodes = new Set(getCurrentParcoursUes(false).map((u) => u.code));
-  const results = [];
+  const levelPrefix = `${state.level}_`;
+  const scored = [];
+
   for (const ue of state.allUesIndex) {
-    if (
-      !currentCodes.has(ue.code) &&
-      matchesSemester(ue, state.semesterFilter) &&
-      ue.searchKey.includes(needle)
-    ) {
-      results.push(ue);
-      if (results.length === 12) break;
+    if (currentCodes.has(ue.code) || !matchesSemester(ue, state.semesterFilter)) {
+      continue;
     }
+    if (!tokens.every((tok) => ue.searchKey.includes(tok))) {
+      continue;
+    }
+
+    // Priorité : même niveau (M1/M2), puis correspondance exacte d'acronyme ou de code UE
+    let rank = ue.sourceParcours.startsWith(levelPrefix) ? 0 : 10;
+    if (ue.nameNorm === needle || ue.codeNorm.split(" ").includes(needle)) {
+      rank -= 4;
+    } else if (ue.nameNorm.startsWith(tokens[0]) || ue.codeNorm.includes(tokens[0])) {
+      rank -= 2;
+    }
+    scored.push({ ue, rank });
   }
-  return results;
+
+  scored.sort((a, b) => a.rank - b.rank || a.ue.name.localeCompare(b.ue.name, "fr"));
+  return scored.slice(0, MAX_SEARCH_RESULTS).map((entry) => entry.ue);
 }
 
 function renderOptionResults() {
@@ -587,6 +906,7 @@ function renderOptionResults() {
   // Mode 1 : recherche texte active
   if (query) {
     const matches = findOptionSearchMatches(query);
+    el.optionHint.hidden = true;
     el.optionResults.hidden = false;
 
     if (matches.length === 0) {
@@ -606,12 +926,36 @@ function renderOptionResults() {
     return;
   }
 
-  // Mode 2 : navigation directe par onglet de parcours
+  // Mode 2a : onglet "Tous" -> toutes les options du niveau triées de A à Z avec leur parcours d'origine
+  if (state.optionParcoursTab === "ALL") {
+    const allExternal = getAllExternalUesForCurrentLevel();
+    el.optionHint.hidden = true;
+    el.optionResults.hidden = false;
+
+    if (allExternal.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "Aucune option externe disponible pour ce semestre.";
+      el.optionResults.replaceChildren(empty);
+      return;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "ue-grid";
+    for (const { ue, sourceParcours } of allExternal) {
+      grid.appendChild(createCourseCard(ue, sourceParcours, true));
+    }
+    el.optionResults.replaceChildren(grid);
+    return;
+  }
+
+  // Mode 2b : navigation directe par onglet de spécialité
   if (state.optionParcoursTab) {
     const tabKey = `${state.level}_${state.optionParcoursTab}`;
     const ues = getParcoursUes(state.level, state.optionParcoursTab, true).filter(
       (u) => u.code !== "ANGLAIS" && u.code !== "OIP"
     );
+    el.optionHint.hidden = true;
     el.optionResults.hidden = false;
 
     if (ues.length === 0) {
@@ -631,18 +975,19 @@ function renderOptionResults() {
     return;
   }
 
-  // Aucun filtre ni onglet ouvert -> panneau replié pour garder la page aérée
+  // Aucun filtre ni onglet ouvert -> invite discrète
+  el.optionHint.hidden = false;
   el.optionResults.hidden = true;
   el.optionResults.replaceChildren();
 }
 
-/* ---- Étape 03 : Sélection directe des groupes en un clic ---- */
+/* ---- Étape 04 : Sélection directe des groupes en un clic ---- */
 
 function renderGroups() {
   if (state.selected.size === 0) {
     const msg = document.createElement("p");
     msg.className = "muted";
-    msg.textContent = "Sélectionnez au moins un cours à l'étape 02.";
+    msg.textContent = "Sélectionnez au moins un cours aux étapes 02 ou 03.";
     el.groupsContainer.replaceChildren(msg);
     return;
   }
@@ -1163,6 +1508,7 @@ function bindEvents() {
     radio.addEventListener("change", () => {
       if (radio.checked) {
         state.semesterFilter = radio.value;
+        updateParcoursHeader();
         renderUeList();
         renderOptionParcoursTabs();
         renderOptionResults();
@@ -1198,6 +1544,16 @@ function bindEvents() {
   el.clearParcoursBtn.addEventListener("click", () => {
     for (const ue of getCurrentParcoursUes(true)) {
       state.selected.delete(ue.code);
+    }
+    refreshSelectionViews();
+  });
+
+  el.clearExtrasBtn.addEventListener("click", () => {
+    const currentCodes = new Set(getCurrentParcoursUes(false).map((u) => u.code));
+    for (const code of Array.from(state.selected.keys())) {
+      if (!currentCodes.has(code)) {
+        state.selected.delete(code);
+      }
     }
     refreshSelectionViews();
   });
