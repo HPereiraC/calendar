@@ -42,17 +42,26 @@ const el = {
   optionParcoursTabs: document.getElementById("option-parcours-tabs"),
   optionResults: document.getElementById("option-results"),
   optGeneral: document.getElementById("opt-general"),
+  optRooms: document.getElementById("opt-rooms"),
   optHideCancelled: document.getElementById("opt-hide-cancelled"),
   optClean: document.getElementById("opt-clean"),
+  conflictStatus: document.getElementById("conflict-status"),
   groupsContainer: document.getElementById("groups-container"),
+  conflictsBox: document.getElementById("conflicts-box"),
   resultUrl: document.getElementById("result-url"),
   copyBtn: document.getElementById("copy-btn"),
+  gcalLink: document.getElementById("gcal-link"),
   webcalLink: document.getElementById("webcal-link"),
   downloadLink: document.getElementById("download-link"),
   shareBtn: document.getElementById("share-btn"),
   copyStatus: document.getElementById("copy-status"),
+  roomLookupInput: document.getElementById("room-lookup-input"),
+  roomLookupResult: document.getElementById("room-lookup-result"),
   catalogMeta: document.getElementById("catalog-meta"),
 };
+
+let conflictTimer = null;
+let conflictAbortController = null;
 
 /** Formate une date ISO (YYYY-MM-DD...) au format français dd/mm/yyyy. */
 function formatDateFR(isoString) {
@@ -238,6 +247,7 @@ function saveSelection() {
       anglaisRoom: sanitizeRoomValue(state.anglaisRoom).trim(),
       options: {
         general: el.optGeneral.checked,
+        rooms: el.optRooms.checked,
         hideCancelled: el.optHideCancelled.checked,
         clean: el.optClean.checked,
       },
@@ -285,6 +295,7 @@ function restoreFromUrlParams() {
   }
 
   if (params.has("general")) el.optGeneral.checked = params.get("general") !== "0";
+  if (params.has("rooms")) el.optRooms.checked = params.get("rooms") !== "0";
   if (params.has("cancelled")) el.optHideCancelled.checked = params.get("cancelled") === "hide";
   if (params.has("clean")) el.optClean.checked = params.get("clean") === "1";
   if (params.has("anglais_room")) {
@@ -330,6 +341,7 @@ function restoreFromStorage() {
     }
     if (saved.options) {
       el.optGeneral.checked = saved.options.general !== false;
+      el.optRooms.checked = saved.options.rooms !== false;
       el.optHideCancelled.checked = Boolean(saved.options.hideCancelled);
       el.optClean.checked = Boolean(saved.options.clean);
     }
@@ -445,6 +457,7 @@ function refreshSelectionViews() {
   renderGroups();
   updateGeneratedUrl();
   saveSelection();
+  scheduleConflictCheck();
 }
 
 function renderUeList() {
@@ -691,6 +704,7 @@ function renderGroups() {
           }
           updateGeneratedUrl();
           saveSelection();
+          scheduleConflictCheck();
         });
         pills.appendChild(btn);
       }
@@ -716,6 +730,7 @@ function renderGroups() {
         item.group = select.value;
         updateGeneratedUrl();
         saveSelection();
+        scheduleConflictCheck();
       });
       controls.appendChild(select);
     } else if (item.code === "ANGLAIS") {
@@ -755,7 +770,304 @@ function renderGroups() {
   el.groupsContainer.replaceChildren(frag);
 }
 
-/* ---- Construction URL, webcal:// et permalien ---- */
+/* ---- Détection des conflits d'horaires et repérage des salles ---- */
+
+function createAlertIcon() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const poly = document.createElementNS(ns, "path");
+  poly.setAttribute(
+    "d",
+    "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+  );
+  const line1 = document.createElementNS(ns, "line");
+  line1.setAttribute("x1", "12");
+  line1.setAttribute("y1", "9");
+  line1.setAttribute("x2", "12");
+  line1.setAttribute("y2", "13");
+  const line2 = document.createElementNS(ns, "line");
+  line2.setAttribute("x1", "12");
+  line2.setAttribute("y1", "17");
+  line2.setAttribute("x2", "12.01");
+  line2.setAttribute("y2", "17");
+  svg.append(poly, line1, line2);
+  return svg;
+}
+
+function renderConflicts(conflicts) {
+  if (!Array.isArray(conflicts) || conflicts.length === 0) {
+    el.conflictsBox.hidden = true;
+    el.conflictsBox.replaceChildren();
+    el.conflictStatus.removeAttribute("data-has-conflict");
+    el.conflictStatus.textContent =
+      state.selected.size >= 2 ? "Aucun conflit d'horaires" : "Sélection en un clic par cours";
+    return;
+  }
+
+  el.conflictStatus.setAttribute("data-has-conflict", "true");
+  el.conflictStatus.textContent =
+    conflicts.length === 1
+      ? "1 conflit d'horaires"
+      : `${conflicts.length} conflits d'horaires`;
+
+  const head = document.createElement("div");
+  head.className = "conflicts-head";
+  const title = document.createElement("span");
+  title.textContent =
+    conflicts.length === 1
+      ? "Chevauchement d'horaires détecté — vérifiez vos groupes"
+      : `${conflicts.length} chevauchements d'horaires détectés — vérifiez vos groupes`;
+  head.append(createAlertIcon(), title);
+
+  const ul = document.createElement("ul");
+  ul.className = "conflicts-list";
+
+  for (const c of conflicts) {
+    const li = document.createElement("li");
+
+    const slot = document.createElement("span");
+    slot.className = "conflict-slot";
+    slot.textContent = `${c.day} ${c.slot}`;
+
+    const sep = document.createTextNode(" — ");
+
+    const bA = document.createElement("strong");
+    bA.textContent = c.course_a;
+    const sA = document.createTextNode(` (${c.session_a}) et `);
+    const bB = document.createElement("strong");
+    bB.textContent = c.course_b;
+    const sB = document.createTextNode(` (${c.session_b}) `);
+
+    const meta = document.createElement("span");
+    meta.className = "conflict-meta";
+    meta.textContent =
+      c.count > 1
+        ? `· ${c.count} séances (dès le ${c.first_date})`
+        : `· le ${c.first_date}`;
+
+    li.append(slot, sep, bA, sA, bB, sB, meta);
+    ul.appendChild(li);
+  }
+
+  el.conflictsBox.replaceChildren(head, ul);
+  el.conflictsBox.hidden = false;
+}
+
+function scheduleConflictCheck() {
+  if (conflictTimer) {
+    clearTimeout(conflictTimer);
+    conflictTimer = null;
+  }
+  if (conflictAbortController) {
+    conflictAbortController.abort();
+    conflictAbortController = null;
+  }
+
+  if (state.selected.size < 2 || !state.apiBase) {
+    el.conflictsBox.hidden = true;
+    el.conflictsBox.replaceChildren();
+    el.conflictStatus.removeAttribute("data-has-conflict");
+    el.conflictStatus.textContent = "Sélection en un clic par cours";
+    return;
+  }
+
+  el.conflictStatus.removeAttribute("data-has-conflict");
+  el.conflictStatus.textContent = "Vérification des horaires…";
+
+  conflictTimer = setTimeout(async () => {
+    const params = new URLSearchParams();
+    params.set("level", state.level);
+    params.set("parcours", state.specialty);
+    const ueTokens = Array.from(state.selected.values()).map((item) =>
+      item.group ? `${item.code}:${item.group}` : item.code
+    );
+    params.set("ue", ueTokens.join(","));
+
+    const controller = new AbortController();
+    conflictAbortController = controller;
+    try {
+      const resp = await fetch(`${state.apiBase}/api/conflicts?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (!resp.ok) throw new Error("conflicts check failed");
+      const data = await resp.json();
+      if (conflictAbortController === controller) {
+        renderConflicts(data.conflicts || []);
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      el.conflictStatus.removeAttribute("data-has-conflict");
+      el.conflictStatus.textContent = "Sélection en un clic par cours";
+    }
+  }, 220);
+}
+
+function describeTowerZone(towerStr) {
+  // Sur le Gril d'Albert : 1er chiffre = colonne Ouest->Est (1..6), 2e chiffre = ligne Nord->Sud (1..6)
+  const col = Number(towerStr[0]);
+  const row = Number(towerStr[1]);
+  const ew =
+    col <= 2
+      ? "Ouest, côté rue des Fossés-Saint-Bernard"
+      : col <= 4
+        ? "Centre"
+        : "Est, côté Atrium / rue Cuvier";
+  const ns =
+    row <= 2
+      ? "Nord, côté Quai Saint-Bernard"
+      : row <= 4
+        ? "au Nord du parvis Zamansky"
+        : "Sud, proche de l'entrée Métro Jussieu";
+  return `secteur ${ew} · ${ns}`;
+}
+
+function formatFloorFR(roomToken) {
+  if (!roomToken || !/^\d/.test(roomToken)) return "";
+  const d = Number(roomToken[0]);
+  if (d === 0) return "Rez-de-chaussée / Dalle";
+  if (d === 1) return "1er étage";
+  return `${d}e étage`;
+}
+
+function explainJussieuRoom(rawInput) {
+  const cleaned = String(rawInput || "")
+    .replace(/\(?\b(?:r[eé]servation|r[eé]sa)\s*(?:n[°o]?\s*:?\s*|:)\s*\d+\)?/gi, "")
+    .trim();
+  if (!cleaned) return null;
+
+  const mTower = cleaned.match(
+    /^(?:salle\s*(?:[a-z0-9_-]+\s*)?:?\s*)?([1-6][1-6])\s*[._/\-\s]\s*([1-6][1-6])(?:\s*[._/\-\s]\s*([0-9][0-9a-z]*(?:\s*(?:et|&|\/)\s*\d+[a-z]*)?))?/i
+  );
+  if (mTower) {
+    const [, t1, t2, roomRaw] = mTower;
+    const zone = describeTowerZone(t1);
+    if (!roomRaw) {
+      return {
+        title: `Couloir Tours ${t1}-${t2}`,
+        hint: `Barre reliant la Tour ${t1} et la Tour ${t2} — ${zone}.`,
+      };
+    }
+    const normRoom = roomRaw.replace(/\s*(?:et|&|\/)\s*/gi, " & ").toUpperCase();
+    const floor = formatFloorFR(normRoom);
+    const label = normRoom.includes("&") ? `Salles ${normRoom}` : `Salle ${normRoom}`;
+    return {
+      title: floor ? `Tours ${t1}-${t2} · ${floor} · ${label}` : `Tours ${t1}-${t2} · ${label}`,
+      hint: `Montez par la Tour ${t1} ou la Tour ${t2} (${zone}), puis suivez le couloir ${t1}-${t2}.`,
+    };
+  }
+
+  const mSingleTower = cleaned.match(/^(?:tour\s*)?([1-6][1-6])$/i);
+  if (mSingleTower) {
+    const t = mSingleTower[1];
+    return {
+      title: `Tour ${t}`,
+      hint: `Située en ${describeTowerZone(t)} sur le Gril d'Albert.`,
+    };
+  }
+
+  const mAmphiNum = cleaned.match(
+    /^(?:salle\s*:?\s*)?(?:amphi(?:th[eé][aâ]tre)?[.\s\-]*)?([1-6][2-6][a-z]?)$/i
+  );
+  if (mAmphiNum && (/amphi/i.test(cleaned) || /[a-z]$/i.test(mAmphiNum[1]))) {
+    const code = mAmphiNum[1].toUpperCase();
+    const tw = code.slice(0, 2);
+    return {
+      title: `Amphithéâtre ${code} (accès pied de la Tour ${tw})`,
+      hint: `Accès depuis la dalle Jussieu au pied de la Tour ${tw} — ${describeTowerZone(tw)}.`,
+    };
+  }
+
+  const mCassan = cleaned.match(/^(?:amphi(?:th[eé][aâ]tre)?[.\s\-]*)?([ab][1-3])$/i);
+  if (mCassan) {
+    const code = mCassan[1].toUpperCase();
+    const wing = code.startsWith("A") ? "A" : "B";
+    return {
+      title: `Amphithéâtre ${code} — Barre Cassan (Aile ${wing})`,
+      hint: `Situé tout au Nord du campus dans la Barre Cassan (aile ${wing}, le long du Quai Saint-Bernard).`,
+    };
+  }
+
+  const mEscAmphi = cleaned.match(/^(?:amphi(?:th[eé][aâ]tre)?[.\s\-]*)?(astier|durand|herpin)$/i);
+  if (mEscAmphi) {
+    const name = mEscAmphi[1].charAt(0).toUpperCase() + mEscAmphi[1].slice(1).toLowerCase();
+    return {
+      title: `Amphithéâtre ${name} — Bâtiment Esclangon`,
+      hint: "Situé dans le bâtiment Esclangon (angle Sud-Est du campus, à droite de la Tour 66 vers la rue Cuvier).",
+    };
+  }
+
+  const mAtrium = cleaned.match(/^atrium(?:[.\s,\-]+(?:salle\s*)?([0-9][0-9a-z]*))?$/i);
+  if (mAtrium) {
+    const room = (mAtrium[1] || "").toUpperCase();
+    const floor = formatFloorFR(room);
+    return {
+      title: room
+        ? `Bâtiment Atrium · ${floor ? `${floor} · ` : ""}Salle ${room}`
+        : "Bâtiment Atrium",
+      hint: "Grand bâtiment situé à l'Est des Tours 53 et 54 (côté rue Cuvier).",
+    };
+  }
+
+  const mEscRoom = cleaned.match(
+    /^(?:b[aâ]t(?:iment)?\.?\s*)?esclangon(?:[\s,.\-]+(?:salle\s*)?([0-9][0-9a-z]*))?$/i
+  );
+  if (mEscRoom) {
+    const room = (mEscRoom[1] || "").toUpperCase();
+    const floor = formatFloorFR(room);
+    return {
+      title: room
+        ? `Bâtiment Esclangon · ${floor ? `${floor} · ` : ""}Salle ${room}`
+        : "Bâtiment Esclangon",
+      hint: "Situé à l'angle Sud-Est du campus (prolongement Est de la Tour 66, accès rue Jussieu / rue Cuvier).",
+    };
+  }
+
+  return null;
+}
+
+function renderRoomLookup() {
+  const raw = el.roomLookupInput.value.trim();
+  if (!raw) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent =
+      "Lecture rapide : 24.34.105 = couloir entre les Tours 24 et 34, 1er étage, salle 105 (1er chiffre 1→6 d'Ouest en Est ; 2e chiffre 1→6 du Quai Saint-Bernard vers le métro Jussieu).";
+    el.roomLookupResult.replaceChildren(p);
+    return;
+  }
+
+  const decoded = explainJussieuRoom(raw);
+  if (!decoded) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent =
+      "Format non reconnu. Essayez par ex. 24.34.105, 14/15/406, Amphi 25, Amphi 56A, Amphi A1, Atrium 251 ou Astier.";
+    el.roomLookupResult.replaceChildren(p);
+    return;
+  }
+
+  const title = document.createElement("p");
+  title.className = "room-lookup-title";
+  title.textContent = decoded.title;
+
+  const hint = document.createElement("p");
+  hint.className = "room-lookup-hint";
+  hint.textContent = decoded.hint;
+
+  el.roomLookupResult.replaceChildren(title, hint);
+}
+
+/* ---- Construction URL, Google Agenda, webcal:// et permalien ---- */
 
 function buildQueryParams() {
   const params = new URLSearchParams();
@@ -768,6 +1080,7 @@ function buildQueryParams() {
   params.set("ue", ueTokens.join(","));
 
   if (!el.optGeneral.checked) params.set("general", "0");
+  if (el.optRooms.checked) params.set("rooms", "1");
   if (el.optHideCancelled.checked) params.set("cancelled", "hide");
   if (el.optClean.checked) params.set("clean", "1");
   const cleanRoom = sanitizeRoomValue(state.anglaisRoom).trim();
@@ -795,20 +1108,25 @@ function updateGeneratedUrl() {
   el.shareBtn.disabled = !hasSelection;
 
   if (hasSelection && hasAbsoluteApi) {
+    const webcalUrl = url.replace(/^https?:\/\//i, "webcal://");
+    el.gcalLink.href = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+    el.gcalLink.setAttribute("aria-disabled", "false");
+    el.webcalLink.href = webcalUrl;
+    el.webcalLink.setAttribute("aria-disabled", "false");
     el.downloadLink.href = `${url}&download=1`;
     el.downloadLink.setAttribute(
       "download",
       `edt-${state.level.toLowerCase()}-${state.specialty.toLowerCase()}.ics`
     );
     el.downloadLink.setAttribute("aria-disabled", "false");
-    el.webcalLink.href = url.replace(/^https?:\/\//i, "webcal://");
-    el.webcalLink.setAttribute("aria-disabled", "false");
   } else {
+    el.gcalLink.href = "#";
+    el.gcalLink.setAttribute("aria-disabled", "true");
+    el.webcalLink.href = "#";
+    el.webcalLink.setAttribute("aria-disabled", "true");
     el.downloadLink.href = "#";
     el.downloadLink.removeAttribute("download");
     el.downloadLink.setAttribute("aria-disabled", "true");
-    el.webcalLink.href = "#";
-    el.webcalLink.setAttribute("aria-disabled", "true");
   }
 }
 
@@ -890,6 +1208,7 @@ function bindEvents() {
     state.anglaisRoom = "";
     el.ueSearch.value = "";
     el.optGeneral.checked = true;
+    el.optRooms.checked = true;
     el.optHideCancelled.checked = false;
     el.optClean.checked = false;
     localStorage.removeItem(STORAGE_STATE_KEY);
@@ -937,12 +1256,14 @@ function bindEvents() {
     }
   });
 
-  for (const opt of [el.optGeneral, el.optHideCancelled, el.optClean]) {
+  for (const opt of [el.optGeneral, el.optRooms, el.optHideCancelled, el.optClean]) {
     opt.addEventListener("change", () => {
       updateGeneratedUrl();
       saveSelection();
     });
   }
+
+  el.roomLookupInput.addEventListener("input", renderRoomLookup);
 
   el.copyBtn.addEventListener("click", () => {
     if (el.resultUrl.value) {

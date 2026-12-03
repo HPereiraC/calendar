@@ -18,11 +18,13 @@ from .caldav_resolver import (
     normalize_specialty,
 )
 from .ics_builder import VEvent, build_ics_calendar, deduplicate_events, parse_ics_events
+from .jussieu import detect_schedule_conflicts, format_jussieu_location
 from .parser_filter import (
     CourseFilterSpec,
     canonical_ue_key,
     compute_academic_year_cutoff,
     discover_ues_in_events,
+    extract_event_ue_keys_and_acronym,
     filter_events_for_course,
     filter_general_parcours_events,
 )
@@ -45,6 +47,7 @@ class ScheduleRequest:
     academic_year: str = "auto"
     calendar_name: str = "EDT Master Info — Sorbonne"
     anglais_room: str | None = None
+    enrich_locations: bool = False
 
 
 @dataclass(slots=True)
@@ -203,12 +206,111 @@ class CalendarService:
                 f"0 événement trouvé malgré {len(req.courses)} cours configuré(s)."
             )
 
+        if req.enrich_locations:
+            for ev in deduped:
+                loc = ev.get_text("LOCATION")
+                if loc:
+                    ev.set_text("LOCATION", format_jussieu_location(loc))
+
         ics_content = build_ics_calendar(
             deduped,
             calendar_name=req.calendar_name,
             vtimezone_block=chosen_vtz,
         )
         return ScheduleResult(ics_content=ics_content, event_count=len(deduped))
+
+    def _collect_course_batches(
+        self, req: ScheduleRequest
+    ) -> list[tuple[str, str, list[VEvent]]]:
+        """Récupère les événements actifs groupés par cours (code, nom lisible, événements)."""
+        if not req.courses:
+            return []
+
+        cutoff = compute_academic_year_cutoff(req.academic_year)
+        default_level = req.level.strip().upper() if req.level else None
+        default_specialty = normalize_specialty(req.specialty) if req.specialty else None
+
+        course_candidates: list[tuple[CourseFilterSpec, list[str]]] = []
+        primary_urls: list[str] = []
+        for spec in req.courses:
+            urls = self._candidate_urls_for_course(spec, default_level, default_specialty)
+            course_candidates.append((spec, urls))
+            if urls:
+                primary_urls.append(urls[0])
+
+        self.fetcher.prefetch_urls(primary_urls)
+
+        batches: list[tuple[str, str, list[VEvent]]] = []
+        fetch_errors: list[str] = []
+
+        for spec, candidate_urls in course_candidates:
+            matched: list[VEvent] = []
+            any_ok = False
+            last_exc: Exception | None = None
+            room_override = (
+                req.anglais_room if canonical_ue_key(spec.code) == "ANGLAIS" else None
+            )
+
+            for url in candidate_urls:
+                try:
+                    events, _ = self.get_parsed_feed(url, cutoff)
+                    any_ok = True
+                except Exception as exc:
+                    last_exc = exc
+                    continue
+
+                filtered = filter_events_for_course(
+                    events,
+                    spec,
+                    cutoff_yyyymmdd=cutoff,
+                    cancelled_mode="hide",
+                    room_override=room_override,
+                )
+                if filtered:
+                    matched = filtered
+                    break
+
+            if not any_ok and last_exc is not None:
+                fetch_errors.append(f"{spec.code}: {last_exc}")
+                continue
+            if not matched:
+                continue
+
+            canon = canonical_ue_key(spec.code)
+            if canon == "ANGLAIS":
+                course_name = "Anglais"
+            elif canon == "OIP":
+                course_name = "OIP"
+            else:
+                acronyms = {
+                    acr
+                    for ev in matched
+                    for acr in [extract_event_ue_keys_and_acronym(ev)[1]]
+                    if acr
+                }
+                if acronyms:
+                    course_name = sorted(
+                        acronyms, key=lambda s: (s.isupper(), len(s), s.lower())
+                    )[0]
+                else:
+                    course_name = spec.code
+
+            batches.append((spec.code, course_name, matched))
+
+        if fetch_errors:
+            raise RuntimeError(f"{len(fetch_errors)} source(s) CalDAV injoignable(s).")
+        return batches
+
+    def check_conflicts(
+        self,
+        req: ScheduleRequest,
+        reference_date: dt.date | None = None,
+    ) -> list[dict[str, Any]]:
+        """Retourne la liste des conflits d'horaires entre les cours sélectionnés."""
+        if len(req.courses) < 2:
+            return []
+        batches = self._collect_course_batches(req)
+        return detect_schedule_conflicts(batches, reference_date=reference_date)
 
     def build_catalog(self, academic_year: str = "auto") -> dict[str, Any]:
         """Construit le catalogue JSON complet des 20 parcours M1/M2 en parallèle."""

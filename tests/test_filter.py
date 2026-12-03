@@ -21,6 +21,7 @@ from src.ics_builder import (
     parse_ics_events,
     unfold_ics,
 )
+from src.jussieu import detect_schedule_conflicts, format_jussieu_location
 from src.parser_filter import (
     CourseFilterSpec,
     canonical_ue_key,
@@ -549,6 +550,92 @@ class TestSecurityHardening(unittest.TestCase):
         ):
             bad_st, _, _ = _wsgi_call(self.app, "/api/ics", bad)
             self.assertEqual(bad_st, "400 Bad Request", bad)
+
+
+class TestJussieuAndConflicts(unittest.TestCase):
+    def test_format_jussieu_location_variants(self) -> None:
+        cases = {
+            "Salle: 24.34.112 (reservation n° 695246)": "Tours 24-34 · 1er ét. · Salle 112",
+            "Salle 14/15/406": "Tours 14-15 · 4e ét. · Salle 406",
+            "Salle 56.66.201BIS": "Tours 56-66 · 2e ét. · Salle 201BIS",
+            "Salle SESI : 24.25.305 et 307": "Tours 24-25 · 3e ét. · Salles 305 & 307",
+            "Salle: AMPHI.56A (reservation n° 710030)": "Amphi 56A (accès Tour 56)",
+            "AMPHI 25": "Amphi 25 (accès Tour 25)",
+            "AMPHI A1": "Amphi A1 (Barre Cassan)",
+            "AMPHI.ASTIER": "Amphi Astier (Bât. Esclangon)",
+            "ATRIUM.251": "Bât. Atrium · 2e ét. · Salle 251",
+            "Bâtiment Esclangon, salle 227": "Bât. Esclangon · 2e ét. · Salle 227",
+            "Résa n°715129": "Salle en attente",
+            "A DISTANCE": "À distance (Visio)",
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(format_jussieu_location(raw), expected, raw)
+
+    def test_conflict_detection_and_api_endpoints(self) -> None:
+        ics_stl = (
+            "BEGIN:VCALENDAR\nVERSION:2.0\n"
+            "BEGIN:VEVENT\nUID:ALG-TD1\nDTSTART;TZID=Europe/Paris:20261207T134500\n"
+            "DTEND;TZID=Europe/Paris:20261207T154500\nRRULE:FREQ=WEEKLY;UNTIL=20261222T225959Z\n"
+            "EXDATE;TZID=Europe/Paris:20261214T134500\nLOCATION:Salle: 24.34.105 (reservation n° 700001)\n"
+            "SUMMARY:UM4IN500-ALGAV-TD1\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:ALG-TD2\nDTSTART;TZID=Europe/Paris:20261208T104500\n"
+            "DTEND;TZID=Europe/Paris:20261208T124500\nSUMMARY:UM4IN500-ALGAV-TD2\nEND:VEVENT\n"
+            "END:VCALENDAR\n"
+        )
+        ics_dac = (
+            "BEGIN:VCALENDAR\nVERSION:2.0\n"
+            "BEGIN:VEVENT\nUID:MLB-TME1\nDTSTART;TZID=Europe/Paris:20261207T140000\n"
+            "DTEND;TZID=Europe/Paris:20261207T160000\nRRULE:FREQ=WEEKLY;UNTIL=20261222T225959Z\n"
+            "SUMMARY:UM4IN801-MLBDA-TME1\nEND:VEVENT\n"
+            "BEGIN:VEVENT\nUID:MLB-CANCEL\nDTSTART;TZID=Europe/Paris:20261208T104500\n"
+            "DTEND;TZID=Europe/Paris:20261208T124500\nSUMMARY:ANNULE-UM4IN801-MLBDA-TME2\nEND:VEVENT\n"
+            "END:VCALENDAR\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "M1_STL.ics").write_text(ics_stl, encoding="utf-8")
+            (tmp_path / "M1_DAC.ics").write_text(ics_dac, encoding="utf-8")
+            docs = tmp_path / "docs"
+            docs.mkdir()
+            service = CalendarService(fetcher=CalDAVFetcher(local_dir=tmp_path))
+            app = server.MasterCalBackend(service=service, docs_dir=docs, enable_background_refresh=False)
+
+            # Conflit entre ALGAV TD1 et MLBDA TME1 les lundis 07/12 et 21/12 (14/12 exclu par EXDATE)
+            conflicts = service.check_conflicts(
+                ScheduleRequest(
+                    courses=[
+                        CourseFilterSpec("UM4IN500", 1),
+                        CourseFilterSpec("UM4IN801", 1),
+                    ],
+                    level="M1",
+                    specialty="STL",
+                    academic_year="2026-2027",
+                ),
+                reference_date=dt.date(2026, 12, 1),
+            )
+            self.assertEqual(len(conflicts), 1)
+            self.assertEqual(conflicts[0]["course_a"], "ALGAV")
+            self.assertEqual(conflicts[0]["course_b"], "MLBDA")
+            self.assertEqual(conflicts[0]["slot"], "14h00–15h45")
+            self.assertEqual(conflicts[0]["count"], 2)
+
+            # En passant ALGAV en Groupe 2 (et MLBDA TME2 annulé) -> 0 conflit
+            st_ok, _, body_ok = _wsgi_call(
+                app,
+                "/api/conflicts",
+                "level=M1&parcours=STL&ue=UM4IN500:2,UM4IN801:2&year=2026-2027",
+            )
+            self.assertEqual(st_ok, "200 OK")
+            self.assertEqual(json.loads(body_ok)["conflict_count"], 0)
+
+            # rooms=1 enrichit LOCATION dans /api/ics
+            st_ics, _, body_ics = _wsgi_call(
+                app,
+                "/api/ics",
+                "level=M1&parcours=STL&ue=UM4IN500:1&general=0&rooms=1&year=2026-2027",
+            )
+            self.assertEqual(st_ics, "200 OK")
+            self.assertIn("LOCATION:Tours 24-34 · 1er ét. · Salle 105", unfold_ics(body_ics.decode("utf-8")))
 
 
 if __name__ == "__main__":

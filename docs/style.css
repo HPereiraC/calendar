@@ -567,6 +567,55 @@ summary:focus-visible {
   font-weight: 600;
 }
 
+/* Alerte sobre de conflits d'horaires */
+.conflicts-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.conflicts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.conflicts-head svg {
+  flex-shrink: 0;
+}
+
+.conflicts-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.conflicts-list li + li {
+  margin-top: 5px;
+}
+
+.conflict-slot {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.conflict-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+#conflict-status[data-has-conflict="true"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
 /* Box URL dédiée */
 .url-box {
   border: 1px solid var(--border-strong);
@@ -675,6 +724,51 @@ summary:focus-visible {
 
 .client-list dd {
   margin: 0;
+  color: var(--muted);
+}
+
+/* Repérage rapide de salle Jussieu */
+.room-finder-panel {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.room-finder-panel input[type="search"] {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13.5px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.room-finder-panel input[type="search"]:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
+.room-lookup-result {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.room-lookup-result p {
+  margin: 0;
+}
+
+.room-lookup-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.room-lookup-hint {
+  margin-top: 4px !important;
   color: var(--muted);
 }
 

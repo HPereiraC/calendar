@@ -155,11 +155,12 @@
     <section class="step" aria-labelledby="step-groups">
       <div class="step-head">
         <h2 id="step-groups"><span class="step-num">03</span> Groupes</h2>
-        <span class="muted">Sélection en un clic par cours</span>
+        <span id="conflict-status" class="muted mono" aria-live="polite">Sélection en un clic par cours</span>
       </div>
       <div id="groups-container" class="groups-table">
         <p class="muted">Sélectionnez au moins un cours à l'étape 02.</p>
       </div>
+      <div id="conflicts-box" class="conflicts-box" hidden role="region" aria-label="Conflits d'horaires"></div>
     </section>
 
     <!-- 04. URL d'abonnement -->
@@ -173,6 +174,10 @@
         <label class="option-check">
           <input id="opt-general" type="checkbox" checked>
           <span>Inclure les événements généraux du parcours (rentrée, soutenances)</span>
+        </label>
+        <label class="option-check">
+          <input id="opt-rooms" type="checkbox" checked>
+          <span>Détailler les salles Jussieu (ex. <code>Tours 24-34 · 1er ét. · Salle 105</code>)</span>
         </label>
         <label class="option-check">
           <input id="opt-hide-cancelled" type="checkbox">
@@ -195,7 +200,8 @@
         >
         <div class="url-actions">
           <button id="copy-btn" type="button" class="btn-primary" disabled>Copier l'URL</button>
-          <a id="webcal-link" class="btn-secondary" href="#" aria-disabled="true">S'abonner (Apple / Outlook)</a>
+          <a id="gcal-link" class="btn-secondary" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Ouvrir dans Google Agenda</a>
+          <a id="webcal-link" class="btn-secondary" href="#" aria-disabled="true">Apple / Outlook</a>
           <a id="download-link" class="btn-secondary" href="#" aria-disabled="true">Télécharger .ics</a>
           <button id="share-btn" type="button" class="text-btn" disabled>Partager la sélection</button>
           <span id="copy-status" class="muted" role="status" aria-live="polite"></span>
@@ -206,12 +212,28 @@
         <summary>Comment ajouter ce lien à votre agenda</summary>
         <dl class="client-list">
           <dt>Google Agenda</dt>
-          <dd>Sur ordinateur : colonne de gauche → Autres agendas → <code>+</code> → <em>À partir de l'URL</em>.</dd>
+          <dd>Cliquez sur <em>Ouvrir dans Google Agenda</em>, ou manuellement : Autres agendas → <code>+</code> → <em>À partir de l'URL</em>.</dd>
           <dt>Apple Calendar</dt>
-          <dd>Cliquez sur <em>S'abonner (Apple / Outlook)</em>, ou Fichier → <em>Nouvel abonnement…</em>.</dd>
+          <dd>Cliquez sur <em>Apple / Outlook</em>, ou Fichier → <em>Nouvel abonnement…</em>.</dd>
           <dt>Outlook</dt>
           <dd>Ajouter un calendrier → <em>S'abonner à partir du web</em> → coller l'URL.</dd>
         </dl>
+      </details>
+
+      <details class="guide room-finder">
+        <summary>Repérer rapidement une salle ou un amphi à Jussieu</summary>
+        <div class="room-finder-panel">
+          <label class="sr-only" for="room-lookup-input">Code de salle ou d'amphithéâtre</label>
+          <input
+            id="room-lookup-input"
+            type="search"
+            placeholder="Tapez un code (ex. 24.34.105, 14/15/406, Amphi 56A, Atrium 251, Astier…)"
+            autocomplete="off"
+          >
+          <div id="room-lookup-result" class="room-lookup-result" aria-live="polite">
+            <p class="muted">Lecture rapide : <code>24.34.105</code> = couloir entre les <strong>Tours 24 et 34</strong>, <strong>1er étage</strong>, salle <strong>105</strong> (1er chiffre <code>1→6</code> d'Ouest en Est ; 2e chiffre <code>1→6</code> du Quai Saint-Bernard vers le métro Jussieu).</p>
+          </div>
+        </div>
       </details>
     </section>
 

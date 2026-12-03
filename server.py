@@ -349,6 +349,7 @@ class MasterCalBackend:
         include_general = _parse_bool_flag(query.get("general"), default=True)
         include_weeks = _parse_bool_flag(query.get("weeks"), default=False)
         clean_summaries = _parse_bool_flag(query.get("clean"), default=False)
+        enrich_locations = _parse_bool_flag(query.get("rooms"), default=False)
         force_download = _parse_bool_flag(query.get("download"), default=False)
         cancelled_mode = (query.get("cancelled") or ["keep"])[0].strip().lower()
 
@@ -376,6 +377,7 @@ class MasterCalBackend:
             academic_year=academic_year,
             calendar_name=cal_name,
             anglais_room=anglais_room,
+            enrich_locations=enrich_locations,
         )
 
         try:
@@ -403,6 +405,83 @@ class MasterCalBackend:
                 ("Content-Disposition", f'{disposition}; filename="{filename}"'),
                 ("Cache-Control", "public, max-age=900"),
             ],
+            head_only=head_only,
+            enable_etag=True,
+        )
+
+    def _handle_conflicts(
+        self,
+        environ: dict[str, Any],
+        query: dict[str, list[str]],
+        start_response: Callable[..., Any],
+        head_only: bool,
+    ) -> Iterable[bytes]:
+        raw_level = (query.get("level") or ["M1"])[0].strip().upper()
+        if raw_level not in ("M1", "M2"):
+            return self._json_error(
+                environ, start_response, "400 Bad Request", "Paramètre 'level' invalide (M1 ou M2)."
+            )
+
+        raw_parcours = (query.get("parcours") or [""])[0].strip()
+        specialty: str | None = None
+        if raw_parcours:
+            if "_" in raw_parcours and raw_parcours[:2].upper() in ("M1", "M2"):
+                raw_level, raw_parcours = raw_parcours[:2].upper(), raw_parcours[3:]
+            specialty = normalize_specialty(raw_parcours)
+            if specialty not in SPECIALTIES:
+                return self._json_error(
+                    environ, start_response, "400 Bad Request", "Parcours inconnu."
+                )
+
+        raw_ue = (query.get("ue") or [""])[0]
+        try:
+            courses = parse_ue_query_param(raw_ue)
+            academic_year = _validate_academic_year((query.get("year") or ["auto"])[0])
+        except ValueError as exc:
+            return self._json_error(environ, start_response, "400 Bad Request", str(exc))
+
+        if len(courses) < 2:
+            body = b'{"conflict_count":0,"conflicts":[]}'
+            return self._respond(
+                environ,
+                start_response,
+                "200 OK",
+                body,
+                "application/json; charset=utf-8",
+                head_only=head_only,
+            )
+
+        req = ScheduleRequest(
+            courses=courses,
+            level=raw_level,
+            specialty=specialty,
+            academic_year=academic_year,
+        )
+        try:
+            conflicts = self.service.check_conflicts(req)
+        except ValueError as exc:
+            return self._json_error(environ, start_response, "400 Bad Request", str(exc))
+        except Exception as exc:
+            logger.error("Erreur détection /api/conflicts : %s", exc)
+            return self._json_error(
+                environ,
+                start_response,
+                "502 Bad Gateway",
+                "Vérification des conflits temporairement indisponible.",
+            )
+
+        payload = json.dumps(
+            {"conflict_count": len(conflicts), "conflicts": conflicts},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return self._respond(
+            environ,
+            start_response,
+            "200 OK",
+            payload,
+            "application/json; charset=utf-8",
+            extra_headers=[("Cache-Control", "public, max-age=300")],
             head_only=head_only,
             enable_etag=True,
         )
@@ -500,6 +579,8 @@ class MasterCalBackend:
             )
         if path in ("/api/ics", "/api/ics/"):
             return self._handle_ics(environ, query, start_response, head_only=head_only)
+        if path in ("/api/conflicts", "/api/conflicts/"):
+            return self._handle_conflicts(environ, query, start_response, head_only=head_only)
 
         return self._serve_static(environ, path, start_response, head_only=head_only)
 
